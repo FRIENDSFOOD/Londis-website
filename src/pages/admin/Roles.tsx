@@ -169,7 +169,7 @@ export default function Roles() {
         {ROLE_STATUSES.map((s) => (
           <div key={s} className="card p-4">
             <span
-              className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ${STATUS_STYLE[s]}`}
+              className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${STATUS_STYLE[s]}`}
             >
               {ROLE_STATUS_LABEL[s]}
             </span>
