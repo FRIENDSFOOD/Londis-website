@@ -375,7 +375,14 @@ function Editor({ email }: { email: string }) {
       await reload();
       setDirty(false);
       setLastSaved({ at: body?.updatedAt ?? null, by: body?.updatedBy ?? null });
-      toast.success("Saved — the website updates within a minute.");
+      toast.success("Saved — the website updates within a minute.", {
+        description: "If you changed opening hours, update them on Google too.",
+        duration: 12000,
+        action: {
+          label: "Open Google",
+          onClick: () => window.open("https://business.google.com/locations", "_blank", "noopener,noreferrer"),
+        },
+      });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Save failed");
     } finally {
