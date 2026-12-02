@@ -1,0 +1,19 @@
+/** Small fetch helper for the admin API (same-origin, Cloudflare Access cookie). */
+export const ADMIN_API = `${import.meta.env.BASE_URL}api/admin`;
+
+export async function call<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${ADMIN_API}${path}`, {
+    credentials: "same-origin",
+    ...init,
+    headers: { ...(init?.body ? { "Content-Type": "application/json" } : {}), ...init?.headers },
+  });
+  const isJson = (res.headers.get("content-type") || "").includes("application/json");
+  const body = isJson ? await res.json() : null;
+  if (!res.ok) throw new Error(body?.error || `Request failed (${res.status})`);
+  return body as T;
+}
+
+export type Counts = { applications: number; interest: number; shortlisted: number; interviews: number; new: number };
+
+export const fmtDate = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });

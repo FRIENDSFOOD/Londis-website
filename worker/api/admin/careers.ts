@@ -148,9 +148,7 @@ export const downloadCv = admin(async ({ env, params }) => {
 /** All vacancies (open and closed). */
 export const adminVacancies = admin(async ({ env }) => {
   const { results } = await env
-    .DB!.prepare(
-      "SELECT id,title,employment,location,summary,duties,status,sort FROM vacancies ORDER BY status, sort, id",
-    )
+    .DB!.prepare("SELECT id,title,employment,location,summary,duties,status,sort FROM vacancies ORDER BY sort, id")
     .all<{
       id: number;
       title: string;

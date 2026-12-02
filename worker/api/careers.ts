@@ -1,4 +1,12 @@
-import { applicantEmail, businessEmail, checkCv, makeRef, safeFileName, validateCandidate } from "../lib/careers";
+import {
+  ANY_POSITION,
+  applicantEmail,
+  businessEmail,
+  checkCv,
+  makeRef,
+  safeFileName,
+  validateCandidate,
+} from "../lib/careers";
 import { json, sameOrigin, type Handler } from "../lib/env";
 import { verifyTurnstile } from "../lib/turnstile";
 
@@ -21,7 +29,7 @@ export const toVacancy = (r: VacancyRow) => ({ ...r, duties: JSON.parse(r.duties
 export const listVacancies: Handler = async ({ env }) => {
   if (!env.DB) return json({ vacancies: [] });
   const { results } = await env.DB.prepare(
-    "SELECT id,title,employment,location,summary,duties,status FROM vacancies WHERE status='open' ORDER BY sort, id",
+    "SELECT id,title,employment,location,summary,duties,status FROM vacancies WHERE status IN ('hiring','interest') ORDER BY sort, id",
   ).all<VacancyRow>();
   return json({ vacancies: results.map(toVacancy) }, 200, { "cache-control": "public, max-age=60" });
 };
@@ -59,12 +67,17 @@ export const apply: Handler = async ({ request, env }) => {
 
   // Applications must be for an open vacancy
   if (c.kind === "application") {
-    const vac = await env.DB.prepare("SELECT title FROM vacancies WHERE id=? AND status='open'")
+    const vac = await env.DB.prepare("SELECT title FROM vacancies WHERE id=? AND status='hiring'")
       .bind(c.vacancyId)
       .first<{ title: string }>();
     if (!vac)
       return json({ error: "Sorry, that vacancy has just closed. Please register your interest instead." }, 409);
     c.position = vac.title;
+  } else if (c.position !== ANY_POSITION) {
+    const role = await env.DB.prepare("SELECT title FROM vacancies WHERE title=? AND status IN ('hiring','interest')")
+      .bind(c.position)
+      .first<{ title: string }>();
+    if (!role) return json({ error: "Please choose a role from the list" }, 422);
   }
 
   // Optional CV

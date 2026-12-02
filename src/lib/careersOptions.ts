@@ -1,6 +1,17 @@
 /** Careers form options, shared by the website and the Worker (keep in one place). */
 export const BRANCHES = ["Bath Lane, Leicester"] as const;
-export const EMPLOYMENT = ["Full-time", "Part-time", "Either"] as const;
+export const EMPLOYMENT = ["Full-time", "Part-time", "Temporary", "Flexible hours"] as const;
+/** Choice on the register-interest form when no specific role fits. */
+export const ANY_POSITION = "Any suitable position";
+
+/** Role status: hiring = "Now hiring" (apply), interest = register interest only, closed = hidden. */
+export const ROLE_STATUSES = ["hiring", "interest", "closed"] as const;
+export type RoleStatus = (typeof ROLE_STATUSES)[number];
+export const ROLE_STATUS_LABEL: Record<RoleStatus, string> = {
+  hiring: "Now hiring",
+  interest: "Register interest",
+  closed: "Closed",
+};
 export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 export const RIGHT_TO_WORK = ["Yes", "No"] as const;
 export const STATUSES = [
@@ -25,6 +36,6 @@ export type Vacancy = {
   location: string;
   summary: string;
   duties: string[];
-  status: "open" | "closed";
+  status: RoleStatus;
   sort?: number;
 };

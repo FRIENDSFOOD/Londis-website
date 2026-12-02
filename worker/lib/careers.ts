@@ -4,15 +4,26 @@ import {
   DAYS,
   EMPLOYMENT,
   RIGHT_TO_WORK,
+  ROLE_STATUSES,
   STATUSES,
   type CandidateStatus,
+  type RoleStatus,
 } from "../../src/lib/careersOptions";
 /**
  * Careers: validation, references and email wording.
  * Pure functions (no Cloudflare APIs) so they can be unit-tested.
  */
 
-export { BRANCHES, DAYS, EMPLOYMENT, RETENTION_DAYS, RIGHT_TO_WORK, STATUSES } from "../../src/lib/careersOptions";
+export {
+  ANY_POSITION,
+  BRANCHES,
+  DAYS,
+  EMPLOYMENT,
+  RETENTION_DAYS,
+  RIGHT_TO_WORK,
+  ROLE_STATUSES,
+  STATUSES,
+} from "../../src/lib/careersOptions";
 export type { CandidateStatus } from "../../src/lib/careersOptions";
 export type Kind = "application" | "interest";
 
@@ -101,7 +112,7 @@ export function validateCandidate(f: Record<string, string | undefined>): Result
   if (!PHONE_RE.test(v.phone)) return { ok: false, error: "Please enter a valid mobile number" };
   if (!(BRANCHES as readonly string[]).includes(v.location)) return { ok: false, error: "Please choose a location" };
   if (!(EMPLOYMENT as readonly string[]).includes(v.employment))
-    return { ok: false, error: "Please choose full-time or part-time" };
+    return { ok: false, error: "Please choose an employment type" };
   if (!v.days) return { ok: false, error: "Please choose the days you are available" };
   if (get("consent") !== "yes") return { ok: false, error: "Please agree to the privacy notice" };
 
@@ -113,7 +124,7 @@ export function validateCandidate(f: Record<string, string | undefined>): Result
       return { ok: false, error: "Please answer the right to work question" };
   } else {
     v.rightToWork = "";
-    if (!v.position) return { ok: false, error: "Please tell us what kind of work you are looking for" };
+    if (!v.position) return { ok: false, error: "Please choose the kind of role you are interested in" };
   }
   return { ok: true, value: v };
 }
@@ -259,18 +270,21 @@ export type VacancyInput = {
   location: string;
   summary: string;
   duties: string[];
-  status: "open" | "closed";
+  status: RoleStatus;
   sort: number;
 };
 
-/** Validates a vacancy created or edited in admin. */
+/** Validates a role created or edited in admin. `employmentTypes` is a list of EMPLOYMENT values. */
 export function validateVacancy(b: unknown): Result<VacancyInput> {
-  if (!b || typeof b !== "object" || Array.isArray(b)) return { ok: false, error: "Invalid vacancy" };
+  if (!b || typeof b !== "object" || Array.isArray(b)) return { ok: false, error: "Invalid role" };
   const o = b as Record<string, unknown>;
   const str = (k: string, max: number) => (typeof o[k] === "string" ? oneLine(o[k] as string).slice(0, max + 1) : "");
+  const types = Array.isArray(o.employmentTypes)
+    ? (EMPLOYMENT as readonly string[]).filter((t) => (o.employmentTypes as unknown[]).includes(t))
+    : [];
   const v: VacancyInput = {
     title: str("title", 80),
-    employment: str("employment", 60),
+    employment: types.join(", "),
     location: str("location", 80),
     summary: str("summary", 300),
     duties: Array.isArray(o.duties)
@@ -279,15 +293,15 @@ export function validateVacancy(b: unknown): Result<VacancyInput> {
           .map(oneLine)
           .filter(Boolean)
       : [],
-    status: o.status === "closed" ? "closed" : "open",
-    sort: Number.isInteger(o.sort) ? (o.sort as number) : 0,
+    status: (ROLE_STATUSES as readonly unknown[]).includes(o.status) ? (o.status as RoleStatus) : "hiring",
+    sort: Number.isInteger(o.sort) ? Math.max(0, Math.min(999, o.sort as number)) : 0,
   };
   if (v.title.length < 2 || v.title.length > 80)
     return { ok: false, error: "Job title is required (max 80 characters)" };
-  if (!v.employment || v.employment.length > 60) return { ok: false, error: "Employment type is required" };
+  if (!types.length) return { ok: false, error: "Choose at least one employment type" };
   if (!(BRANCHES as readonly string[]).includes(v.location)) return { ok: false, error: "Please choose a branch" };
   if (v.summary.length > 300) return { ok: false, error: "Summary is too long" };
   if (v.duties.length > 10 || v.duties.some((d) => d.length > 120))
-    return { ok: false, error: "Up to 10 duties, 120 characters each" };
+    return { ok: false, error: "Up to 10 responsibilities, 120 characters each" };
   return { ok: true, value: v };
 }

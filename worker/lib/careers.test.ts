@@ -91,11 +91,15 @@ describe("admin validation", () => {
   it("vacancies", () => {
     const v = {
       title: "Night Assistant",
-      employment: "Part-time",
+      employmentTypes: ["Part-time", "Temporary", "Bogus"],
       location: "Bath Lane, Leicester",
       duties: ["Tills"],
+      status: "interest",
     };
-    expect(validateVacancy(v).ok).toBe(true);
+    const r = validateVacancy(v);
+    expect(r.ok && r.value.employment).toBe("Part-time, Temporary");
+    expect(r.ok && r.value.status).toBe("interest");
+    expect(validateVacancy({ ...v, employmentTypes: [] }).ok).toBe(false);
     expect(validateVacancy({ ...v, title: "" }).ok).toBe(false);
     expect(validateVacancy({ ...v, location: "Mars" }).ok).toBe(false);
   });

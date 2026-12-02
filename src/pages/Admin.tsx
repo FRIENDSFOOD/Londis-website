@@ -1,8 +1,27 @@
 import { ReactNode, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import Recruitment from "./admin/Recruitment";
+import Candidates from "./admin/Candidates";
+import Roles from "./admin/Roles";
+import Overview, { type Section } from "./admin/Overview";
+import Security from "./admin/Security";
 import { toast } from "sonner";
-import { ArrowDown, ArrowUp, CalendarPlus, Copy, Loader2, LogOut, Plus, Save, ShieldCheck, Trash2 } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Briefcase,
+  CalendarPlus,
+  Clock,
+  Copy,
+  ExternalLink,
+  LayoutDashboard,
+  Loader2,
+  LogOut,
+  Plus,
+  Save,
+  ShieldCheck,
+  Trash2,
+  Users,
+} from "lucide-react";
 import { mergeSettings, useSettings, type Settings } from "@/lib/settings";
 import { validateSettings } from "@/lib/validateSettings";
 import type { SeasonalHours, Service } from "@/config/site";
@@ -26,12 +45,27 @@ async function api<T>(path: string, init?: RequestInit): Promise<{ status: numbe
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
+const SECTIONS: { key: Section; label: string; icon: typeof Clock }[] = [
+  { key: "overview", label: "Overview", icon: LayoutDashboard },
+  { key: "hours", label: "Hours & services", icon: Clock },
+  { key: "candidates", label: "Candidates", icon: Users },
+  { key: "roles", label: "Job roles", icon: Briefcase },
+  { key: "security", label: "Login & security", icon: ShieldCheck },
+];
+
 export default function Admin() {
   const [status, setStatus] = useState<Status>("checking");
   const [email, setEmail] = useState("");
   const [params, setParams] = useSearchParams();
-  const tab = params.get("tab") === "recruitment" ? "recruitment" : "settings";
+  const raw = params.get("tab");
+  // "recruitment" is the old name used in notification emails
+  const section: Section =
+    raw === "recruitment" ? "candidates" : SECTIONS.some((x) => x.key === raw) ? (raw as Section) : "overview";
   const openId = Number(params.get("id")) || undefined;
+  const go = (s: Section, id?: number) => {
+    setParams(s === "overview" ? {} : id ? { tab: s, id: String(id) } : { tab: s });
+    window.scrollTo({ top: 0 });
+  };
 
   useEffect(() => {
     const meta = document.createElement("meta");
@@ -56,56 +90,110 @@ export default function Admin() {
       .catch(() => setStatus("unavailable"));
   }, []);
 
-  return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="border-b bg-white">
-        <div className="container flex h-20 items-center justify-between">
-          <Logo />
-          <div className="flex items-center gap-3">
+  if (status !== "ok")
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <header className="border-b bg-white">
+          <div className="container flex h-20 items-center justify-between">
+            <Logo />
             <Link to="/" className="text-sm font-medium text-ink/70 hover:text-ink">
               View website
             </Link>
-            {status === "ok" && (
-              <a
-                href="/cdn-cgi/access/logout"
-                className="btn border border-gray-300 bg-white px-4 py-2 hover:bg-gray-100"
-              >
-                <LogOut className="h-4 w-4" /> Sign out
-              </a>
-            )}
+          </div>
+        </header>
+        <main className="container max-w-3xl py-10">
+          {status === "checking" ? <Spinner /> : <Notice status={status} />}
+        </main>
+      </div>
+    );
+
+  const initials = email.slice(0, 2).toUpperCase();
+
+  return (
+    <div className="min-h-screen bg-gray-50 lg:flex">
+      {/* Sidebar (desktop) */}
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-forest text-white lg:flex">
+        <div className="px-6 pb-6 pt-7">
+          <div className="[&_span:first-child]:!text-white">
+            <Logo light />
+          </div>
+          <p className="mt-3 text-xs font-semibold uppercase tracking-widest text-white/50">Admin</p>
+        </div>
+        <nav className="flex-1 space-y-1 px-3" aria-label="Admin sections">
+          {SECTIONS.map(({ key, label, icon: Icon }) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => go(key)}
+              aria-current={section === key ? "page" : undefined}
+              className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
+                section === key ? "bg-white text-forest" : "text-white/80 hover:bg-white/10 hover:text-white"
+              }`}
+            >
+              <Icon className="h-4 w-4" /> {label}
+            </button>
+          ))}
+        </nav>
+        <div className="space-y-1 border-t border-white/10 p-3">
+          <Link
+            to="/"
+            className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-white/80 hover:bg-white/10"
+          >
+            <ExternalLink className="h-4 w-4" /> View website
+          </Link>
+          <a
+            href="/cdn-cgi/access/logout"
+            className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-white/80 hover:bg-white/10"
+          >
+            <LogOut className="h-4 w-4" /> Sign out
+          </a>
+          <div className="flex items-center gap-3 px-3 pt-3">
+            <span className="grid h-8 w-8 place-items-center rounded-full bg-brand text-xs font-bold">{initials}</span>
+            <span className="truncate text-xs text-white/70">{email}</span>
           </div>
         </div>
-      </header>
-      {status === "ok" && (
-        <nav className="border-b bg-white" aria-label="Admin sections">
-          <div className={`container flex gap-1 ${tab === "settings" ? "max-w-4xl" : "max-w-6xl"}`}>
-            {(
-              [
-                ["settings", "Opening hours & services"],
-                ["recruitment", "Recruitment"],
-              ] as const
-            ).map(([key, text]) => (
+      </aside>
+
+      <div className="min-w-0 flex-1">
+        {/* Top bar (mobile) */}
+        <header className="sticky top-0 z-30 border-b bg-white lg:hidden">
+          <div className="flex h-16 items-center justify-between px-4">
+            <span className="font-display text-xl font-extrabold text-londis">
+              Londis <span className="text-sm font-semibold text-ink/50">Admin</span>
+            </span>
+            <a
+              href="/cdn-cgi/access/logout"
+              className="rounded-full p-2 text-ink/70 hover:bg-gray-100"
+              aria-label="Sign out"
+            >
+              <LogOut className="h-5 w-5" />
+            </a>
+          </div>
+          <nav className="flex gap-1 overflow-x-auto px-2 pb-2" aria-label="Admin sections">
+            {SECTIONS.map(({ key, label, icon: Icon }) => (
               <button
                 key={key}
                 type="button"
-                onClick={() => setParams(key === "settings" ? {} : { tab: key })}
-                aria-current={tab === key ? "page" : undefined}
-                className={`border-b-2 px-4 py-3 text-sm font-semibold transition ${
-                  tab === key ? "border-brand text-brand" : "border-transparent text-ink/60 hover:text-ink"
+                onClick={() => go(key)}
+                aria-current={section === key ? "page" : undefined}
+                className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${
+                  section === key ? "bg-brand text-white" : "bg-gray-100 text-ink/70"
                 }`}
               >
-                {text}
+                <Icon className="h-3.5 w-3.5" /> {label}
               </button>
             ))}
-          </div>
-        </nav>
-      )}
-      <main className={`container py-10 ${status === "ok" && tab === "recruitment" ? "max-w-6xl" : "max-w-4xl"}`}>
-        {status === "checking" && <Spinner />}
-        {status === "ok" && tab === "settings" && <Editor email={email} />}
-        {status === "ok" && tab === "recruitment" && <Recruitment openId={openId} />}
-        {status !== "checking" && status !== "ok" && <Notice status={status} />}
-      </main>
+          </nav>
+        </header>
+
+        <main className={`mx-auto px-4 py-8 md:px-8 md:py-10 ${section === "hours" ? "max-w-4xl" : "max-w-6xl"}`}>
+          {section === "overview" && <Overview email={email} go={go} />}
+          {section === "hours" && <Editor email={email} />}
+          {section === "candidates" && <Candidates openId={openId} />}
+          {section === "roles" && <Roles />}
+          {section === "security" && <Security email={email} />}
+        </main>
+      </div>
     </div>
   );
 }
@@ -272,7 +360,7 @@ function Editor({ email }: { email: string }) {
   return (
     <div className="space-y-8 pb-28">
       <div>
-        <h1 className="text-3xl">Website settings</h1>
+        <h1 className="text-3xl">Hours & services</h1>
         <p className="mt-1 text-sm text-ink/70">
           Signed in as {email}. Changes go live within a minute of pressing Save.
           {lastSaved.at && (

@@ -8,9 +8,7 @@ import {
   Inbox,
   Loader2,
   Mail,
-  Pencil,
   Phone,
-  Plus,
   RefreshCw,
   Save,
   Search,
@@ -19,23 +17,11 @@ import {
   UserPlus,
   X,
 } from "lucide-react";
-import { BRANCHES, DAYS, STATUSES, type CandidateStatus, type Vacancy } from "@/lib/careersOptions";
+import { DAYS, STATUSES, type CandidateStatus } from "@/lib/careersOptions";
 
 /** Admin recruitment dashboard: candidates (applications + registered interest) and vacancies. */
 
-const API = `${import.meta.env.BASE_URL}api/admin`;
-
-async function call<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API}${path}`, {
-    credentials: "same-origin",
-    ...init,
-    headers: { ...(init?.body ? { "Content-Type": "application/json" } : {}), ...init?.headers },
-  });
-  const isJson = (res.headers.get("content-type") || "").includes("application/json");
-  const body = isJson ? await res.json() : null;
-  if (!res.ok) throw new Error(body?.error || `Request failed (${res.status})`);
-  return body as T;
-}
+import { ADMIN_API as API, call, fmtDate, type Counts } from "./api";
 
 type ListItem = {
   id: number;
@@ -65,8 +51,6 @@ type Candidate = ListItem & {
   updated_at: string;
 };
 
-type Counts = { applications: number; interest: number; shortlisted: number; interviews: number; new: number };
-
 const STATUS_STYLE: Record<CandidateStatus, string> = {
   new: "bg-sun-light text-[#8a5200]",
   reviewing: "bg-blue-50 text-blue-800",
@@ -79,8 +63,6 @@ const STATUS_STYLE: Record<CandidateStatus, string> = {
 };
 
 const label = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const fmtDate = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 const fmtDateTime = (v: string) =>
   new Date(v).toLocaleString("en-GB", {
     weekday: "short",
@@ -90,7 +72,8 @@ const fmtDateTime = (v: string) =>
     minute: "2-digit",
   });
 
-export default function Recruitment({ openId }: { openId?: number }) {
+export type { ListItem };
+export default function Candidates({ openId }: { openId?: number }) {
   const [items, setItems] = useState<ListItem[] | null>(null);
   const [counts, setCounts] = useState<Counts | null>(null);
   const [kind, setKind] = useState("");
@@ -140,7 +123,7 @@ export default function Recruitment({ openId }: { openId?: number }) {
     <div className="space-y-8 pb-20">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl">Recruitment</h1>
+          <h1 className="text-3xl">Candidates</h1>
           <p className="mt-1 text-sm text-ink/70">
             Applications and registered interest from the Careers page. New submissions are also emailed to
             info@friendsfood.co.uk.
@@ -291,8 +274,6 @@ export default function Recruitment({ openId }: { openId?: number }) {
           )}
         </div>
       </section>
-
-      <Vacancies />
 
       {selected !== null && (
         <Detail
@@ -511,260 +492,5 @@ function Detail({
       </aside>
     </div>,
     document.body,
-  );
-}
-
-type VacancyDraft = Omit<Vacancy, "id"> & { id?: number; dutiesText: string };
-
-const blankVacancy = (): VacancyDraft => ({
-  title: "",
-  employment: "Part-time",
-  location: BRANCHES[0],
-  summary: "",
-  duties: [],
-  dutiesText: "",
-  status: "open",
-  sort: 0,
-});
-
-function Vacancies() {
-  const [list, setList] = useState<Vacancy[] | null>(null);
-  const [draft, setDraft] = useState<VacancyDraft | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const load = useCallback(() => {
-    call<{ vacancies: Vacancy[] }>("/vacancies")
-      .then((d) => setList(d.vacancies))
-      .catch((e: Error) => toast.error(e.message));
-  }, []);
-  useEffect(load, [load]);
-
-  const payload = (v: VacancyDraft | Vacancy) => ({
-    title: v.title,
-    employment: v.employment,
-    location: v.location,
-    summary: v.summary,
-    duties:
-      "dutiesText" in v
-        ? v.dutiesText
-            .split("\n")
-            .map((d) => d.trim())
-            .filter(Boolean)
-        : v.duties,
-    status: v.status,
-    sort: v.sort ?? 0,
-  });
-
-  const save = async () => {
-    if (!draft) return;
-    setBusy(true);
-    try {
-      await call(draft.id ? `/vacancies/${draft.id}` : "/vacancies", {
-        method: draft.id ? "PUT" : "POST",
-        body: JSON.stringify(payload(draft)),
-      });
-      toast.success(draft.id ? "Vacancy updated" : "Vacancy published");
-      setDraft(null);
-      load();
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const toggle = async (v: Vacancy) => {
-    try {
-      await call(`/vacancies/${v.id}`, {
-        method: "PUT",
-        body: JSON.stringify({ ...payload(v), status: v.status === "open" ? "closed" : "open" }),
-      });
-      toast.success(v.status === "open" ? "Vacancy closed" : "Vacancy reopened");
-      load();
-    } catch (e) {
-      toast.error((e as Error).message);
-    }
-  };
-
-  const remove = async (v: Vacancy) => {
-    if (!window.confirm(`Delete the "${v.title}" vacancy? Existing applications are kept.`)) return;
-    try {
-      await call(`/vacancies/${v.id}`, { method: "DELETE" });
-      toast.success("Vacancy deleted");
-      load();
-    } catch (e) {
-      toast.error((e as Error).message);
-    }
-  };
-
-  return (
-    <section className="card p-5 md:p-6">
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-xl">Vacancies</h2>
-          <p className="mt-1 text-sm text-ink/70">
-            Open vacancies show on the Careers page. When none are open, visitors see “No current vacancies” and can
-            register their interest.
-          </p>
-        </div>
-        {!draft && (
-          <button type="button" onClick={() => setDraft(blankVacancy())} className="btn-primary px-4 py-2">
-            <Plus className="h-4 w-4" /> Add vacancy
-          </button>
-        )}
-      </div>
-
-      {draft && (
-        <div className="mb-6 space-y-4 rounded-2xl border border-brand/30 bg-brand-light/40 p-5">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="label" htmlFor="v-title">
-                Job title
-              </label>
-              <input
-                id="v-title"
-                className="input"
-                value={draft.title}
-                maxLength={80}
-                onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-              />
-            </div>
-            <div>
-              <label className="label" htmlFor="v-emp">
-                Hours / type
-              </label>
-              <input
-                id="v-emp"
-                className="input"
-                value={draft.employment}
-                maxLength={60}
-                placeholder="e.g. Part-time, evenings"
-                onChange={(e) => setDraft({ ...draft, employment: e.target.value })}
-              />
-            </div>
-            <div>
-              <label className="label" htmlFor="v-loc">
-                Branch
-              </label>
-              <select
-                id="v-loc"
-                className="input"
-                value={draft.location}
-                onChange={(e) => setDraft({ ...draft, location: e.target.value })}
-              >
-                {BRANCHES.map((b) => (
-                  <option key={b}>{b}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="label" htmlFor="v-status">
-                Status
-              </label>
-              <select
-                id="v-status"
-                className="input"
-                value={draft.status}
-                onChange={(e) => setDraft({ ...draft, status: e.target.value as "open" | "closed" })}
-              >
-                <option value="open">Open – show on website</option>
-                <option value="closed">Closed – hidden</option>
-              </select>
-            </div>
-          </div>
-          <div>
-            <label className="label" htmlFor="v-sum">
-              Short summary
-            </label>
-            <input
-              id="v-sum"
-              className="input"
-              value={draft.summary}
-              maxLength={300}
-              onChange={(e) => setDraft({ ...draft, summary: e.target.value })}
-            />
-          </div>
-          <div>
-            <label className="label" htmlFor="v-duties">
-              Main duties (one per line, up to 10)
-            </label>
-            <textarea
-              id="v-duties"
-              rows={4}
-              className="input"
-              value={draft.dutiesText}
-              onChange={(e) => setDraft({ ...draft, dutiesText: e.target.value })}
-            />
-          </div>
-          <div className="flex gap-3">
-            <button type="button" onClick={save} disabled={busy} className="btn-primary px-5 py-2.5">
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-              {draft.id ? "Save changes" : "Publish vacancy"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setDraft(null)}
-              className="btn border border-gray-300 bg-white px-5 py-2.5 hover:bg-gray-100"
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
-      )}
-
-      {list === null ? (
-        <div className="flex justify-center py-8">
-          <Loader2 className="h-5 w-5 animate-spin text-brand" />
-        </div>
-      ) : list.length === 0 ? (
-        <p className="py-6 text-center text-sm text-ink/60">No vacancies yet.</p>
-      ) : (
-        <ul className="divide-y">
-          {list.map((v) => (
-            <li key={v.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-              <div>
-                <p className="font-semibold">
-                  {v.title}{" "}
-                  <span
-                    className={`ml-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                      v.status === "open" ? "bg-brand-light text-brand-dark" : "bg-gray-100 text-gray-600"
-                    }`}
-                  >
-                    {v.status === "open" ? "Open" : "Closed"}
-                  </span>
-                </p>
-                <p className="text-xs text-ink/60">
-                  {v.employment} · {v.location}
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => setDraft({ ...v, dutiesText: v.duties.join("\n") })}
-                  className="btn border border-gray-300 bg-white px-3 py-1.5 text-xs hover:bg-gray-100"
-                >
-                  <Pencil className="h-3.5 w-3.5" /> Edit
-                </button>
-                <button
-                  type="button"
-                  onClick={() => toggle(v)}
-                  className="btn border border-gray-300 bg-white px-3 py-1.5 text-xs hover:bg-gray-100"
-                >
-                  {v.status === "open" ? "Close" : "Reopen"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => remove(v)}
-                  className="btn border border-red-200 bg-white px-3 py-1.5 text-xs text-red-700 hover:bg-red-50"
-                  aria-label={`Delete ${v.title}`}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
   );
 }

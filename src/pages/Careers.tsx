@@ -20,7 +20,7 @@ import IcoBadge from "@/components/IcoBadge";
 import Turnstile, { type TurnstileHandle } from "@/components/Turnstile";
 import { usePageMeta } from "@/lib/usePageMeta";
 import { isEmail, isUkPhone } from "@/lib/submitForm";
-import { BRANCHES, CV_MAX_MB, DAYS, EMPLOYMENT, type Vacancy } from "@/lib/careersOptions";
+import { ANY_POSITION, BRANCHES, CV_MAX_MB, DAYS, EMPLOYMENT, type Vacancy } from "@/lib/careersOptions";
 import { site } from "@/config/site";
 
 type Mode = "application" | "interest";
@@ -92,7 +92,7 @@ export default function Careers() {
       .then((r) => (r.ok && (r.headers.get("content-type") || "").includes("json") ? r.json() : { vacancies: [] }))
       .then((d: { vacancies: Vacancy[] }) => {
         setVacancies(d.vacancies || []);
-        if (!d.vacancies?.length) setMode("interest");
+        if (!d.vacancies?.some((v) => v.status === "hiring")) setMode("interest");
       })
       .catch(() => {
         setVacancies([]);
@@ -100,7 +100,9 @@ export default function Careers() {
       });
   }, []);
 
-  const hasVacancies = !!vacancies?.length;
+  const hiring = vacancies?.filter((v) => v.status === "hiring") ?? [];
+  const interestRoles = vacancies?.filter((v) => v.status === "interest") ?? [];
+  const hasVacancies = hiring.length > 0;
 
   const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -117,9 +119,10 @@ export default function Careers() {
     setTimeout(() => scrollTo(formRef.current), 0);
   };
 
-  const startInterest = () => {
+  const startInterest = (role?: string) => {
     setMode("interest");
     setDone(null);
+    if (role) setForm((f) => ({ ...f, position: role }));
     setTimeout(() => scrollTo(formRef.current), 0);
   };
 
@@ -147,7 +150,7 @@ export default function Careers() {
     if (mode === "application") {
       if (!form.vacancyId) e.vacancyId = "Please choose a position.";
       if (!form.rightToWork) e.rightToWork = "Please answer this question.";
-    } else if (form.position.trim().length < 2) e.position = "Please tell us what kind of work you're looking for.";
+    } else if (form.position.trim().length < 2) e.position = "Please choose the kind of role you're interested in.";
     if (form.experience.length > 2000) e.experience = "Please keep this under 2000 characters.";
     if (form.additional.length > 2000) e.additional = "Please keep this under 2000 characters.";
     if (!form.consent) e.consent = "Please confirm you have read the privacy notice.";
@@ -227,7 +230,7 @@ export default function Careers() {
             title="Register your interest"
             text="No suitable vacancy? Register for future roles, temporary shifts and holiday cover."
             action="Register interest"
-            onClick={startInterest}
+            onClick={() => startInterest()}
             accent
           />
         </div>
@@ -253,16 +256,20 @@ export default function Careers() {
                   We are not currently recruiting. However, we are always interested in hearing from talented and
                   motivated people. Register your interest and we may contact you when a suitable opportunity comes up.
                 </p>
-                <button type="button" onClick={startInterest} className="btn-primary mt-5">
+                <button type="button" onClick={() => startInterest()} className="btn-primary mt-5">
                   Register your interest <ArrowRight className="h-4 w-4" />
                 </button>
               </div>
             )}
-            {vacancies?.map((v) => (
+            {hiring.map((v) => (
               <div key={v.id} className="card p-6">
-                <div className="flex items-center gap-3">
-                  <Briefcase className="h-6 w-6 text-brand" />
-                  <h3 className="text-xl">{v.title}</h3>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="flex items-center gap-3 text-xl">
+                    <Briefcase className="h-6 w-6 text-brand" /> {v.title}
+                  </h3>
+                  <span className="rounded-full bg-brand px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">
+                    Now hiring
+                  </span>
                 </div>
                 <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink/70">
                   <span className="flex items-center gap-1.5">
@@ -282,11 +289,46 @@ export default function Careers() {
                     ))}
                   </ul>
                 )}
-                <button type="button" onClick={() => startApplication(v)} className="btn-ghost mt-5 px-5 py-2.5">
-                  Apply for this role <ArrowRight className="h-4 w-4" />
+                <button type="button" onClick={() => startApplication(v)} className="btn-primary mt-5 px-5 py-2.5">
+                  Apply now <ArrowRight className="h-4 w-4" />
                 </button>
               </div>
             ))}
+
+            {interestRoles.length > 0 && (
+              <div className="space-y-3 pt-2">
+                <h3 className="text-lg">Future opportunities</h3>
+                <p className="text-sm text-ink/70">
+                  Not recruiting for these right now — register your interest and we'll contact you when a place opens.
+                </p>
+                {interestRoles.map((v) => (
+                  <details key={v.id} className="card group p-5 [&_summary::-webkit-details-marker]:hidden">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
+                      <span>
+                        <span className="block font-display text-base font-bold">{v.title}</span>
+                        <span className="text-xs text-ink/60">{v.employment}</span>
+                      </span>
+                      <span className="shrink-0 rounded-full bg-sun-light px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[#8a5200]">
+                        Register interest
+                      </span>
+                    </summary>
+                    {v.summary && <p className="mt-3 text-sm text-ink/80">{v.summary}</p>}
+                    {v.duties.length > 0 && (
+                      <ul className="mt-3 space-y-1.5">
+                        {v.duties.map((p) => (
+                          <li key={p} className="flex gap-2 text-sm text-ink/75">
+                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand" /> {p}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <button type="button" onClick={() => startInterest(v.title)} className="btn-ghost mt-4 px-4 py-2">
+                      Register interest <ArrowRight className="h-4 w-4" />
+                    </button>
+                  </details>
+                ))}
+              </div>
+            )}
             <p className="text-sm text-ink/70">
               Applicants must have the right to work in the UK. Roles involving the sale of age-restricted products
               require applicants to be 18 or over.
@@ -378,7 +420,7 @@ export default function Careers() {
                       <Field id="vacancyId" label="Position applying for *" error={errors.vacancyId}>
                         <select id="vacancyId" className="input" value={form.vacancyId} onChange={set("vacancyId")}>
                           <option value="">Choose a position…</option>
-                          {vacancies?.map((v) => (
+                          {hiring.map((v) => (
                             <option key={v.id} value={v.id}>
                               {v.title} — {v.employment}
                             </option>
@@ -386,14 +428,16 @@ export default function Careers() {
                         </select>
                       </Field>
                     ) : (
-                      <Field id="position" label="Type of work *" error={errors.position}>
-                        <input
-                          id="position"
-                          className="input"
-                          value={form.position}
-                          onChange={set("position")}
-                          placeholder="e.g. Store assistant, weekend shifts, holiday cover"
-                        />
+                      <Field id="position" label="Role you're interested in *" error={errors.position}>
+                        <select id="position" className="input" value={form.position} onChange={set("position")}>
+                          <option value="">Choose a role…</option>
+                          {[...hiring, ...interestRoles].map((v) => (
+                            <option key={v.id} value={v.title}>
+                              {v.title}
+                            </option>
+                          ))}
+                          <option value={ANY_POSITION}>{ANY_POSITION}</option>
+                        </select>
                       </Field>
                     )}
                     <Field id="location" label="Preferred branch *" error={errors.location}>
@@ -404,7 +448,7 @@ export default function Careers() {
                       </select>
                     </Field>
                     <fieldset className="sm:col-span-2">
-                      <legend className="label">Full-time or part-time? *</legend>
+                      <legend className="label">Employment type *</legend>
                       <div className="flex flex-wrap gap-2">
                         {EMPLOYMENT.map((e) => (
                           <Chip
@@ -413,7 +457,7 @@ export default function Careers() {
                             name="employment"
                             checked={form.employment === e}
                             onChange={() => setForm((f) => ({ ...f, employment: e }))}
-                            label={e === "Either" ? "Either is fine" : e}
+                            label={e}
                           />
                         ))}
                       </div>
