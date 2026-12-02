@@ -6,7 +6,7 @@ import PageHeader from "@/components/PageHeader";
 import OpeningHours from "@/components/OpeningHours";
 import MapEmbed from "@/components/MapEmbed";
 import { directionsUrl, site } from "@/config/site";
-import { hasFormEndpoint, isEmail, submitForm } from "@/lib/submitForm";
+import { honeypotValue, isEmail, submitForm } from "@/lib/submitForm";
 
 type Form = { name: string; email: string; message: string };
 const empty: Form = { name: "", email: "", message: "" };
@@ -35,9 +35,13 @@ export default function Contact() {
 
     setSending(true);
     try {
-      const how = await submitForm("Website enquiry", { ...form });
-      if (how === "sent") {
-        toast.success("Message sent! Thanks for getting in touch.");
+      const { emailed } = await submitForm(
+        "Website enquiry",
+        { ...form },
+        honeypotValue(ev.currentTarget as HTMLFormElement),
+      );
+      if (emailed) {
+        toast.success("Message sent to the shop by email. WhatsApp is opening too — just press send.");
         setForm(empty);
       } else toast.success("Opening WhatsApp — just press send.");
     } catch {
@@ -103,6 +107,14 @@ export default function Contact() {
 
           <div className="space-y-10 lg:col-span-2">
             <form onSubmit={onSubmit} noValidate className="card space-y-5 p-7 md:p-9">
+              <input
+                type="text"
+                name="website"
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                className="hidden"
+              />
               <h2 className="text-2xl">Send us a message</h2>
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
@@ -135,8 +147,7 @@ export default function Contact() {
                 {errors.message && <p className="error">{errors.message}</p>}
               </div>
               <button type="submit" disabled={sending} className="btn-primary">
-                {sending && <Loader2 className="h-4 w-4 animate-spin" />}{" "}
-                {hasFormEndpoint() ? "Send message" : "Send via WhatsApp"}
+                {sending && <Loader2 className="h-4 w-4 animate-spin" />} Send message
               </button>
             </form>
             <MapEmbed className="h-[380px]" />

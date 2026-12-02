@@ -22,6 +22,20 @@ id = "504a425d13fe4618a82d9952b65a2d87"
 ACCESS_TEAM_DOMAIN = "theshopz.cloudflareaccess.com"
 ACCESS_AUD = "e8dfddb5177110cf385525177357b53d4ba0475d21f5a4751b4ebe69a0cb2b51"           # Access application › "Application Audience (AUD) Tag"
 ADMIN_EMAILS = "ratheeban@friendsfood.co.uk"         # comma-separated, e.g. "owner@example.com"
+# Website forms are emailed from CONTACT_FROM to CONTACT_TO
+CONTACT_TO = "info@friendsfood.co.uk"
+CONTACT_FROM = "website@friendsfood.co.uk"
+
+# Website forms → shop inbox (Cloudflare Email Service). Locked to one recipient.
+[[send_email]]
+name = "EMAIL"
+destination_address = "info@friendsfood.co.uk"
+
+# Max 5 form submissions per visitor per minute
+[[ratelimits]]
+name = "CONTACT_LIMIT"
+namespace_id = "1101"
+simple = { limit = 5, period = 60 }
 
 [observability]
 enabled = true

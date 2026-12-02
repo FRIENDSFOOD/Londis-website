@@ -10,6 +10,14 @@ export interface Env {
   ACCESS_AUD: string;
   /** Comma-separated list of emails allowed to save changes. */
   ADMIN_EMAILS: string;
+  /** Cloudflare Email Service binding, locked to the shop inbox in wrangler.toml. */
+  EMAIL?: SendEmail;
+  /** Per-visitor limit for the contact/careers forms. */
+  CONTACT_LIMIT?: RateLimit;
+  /** Inbox that receives website enquiries, e.g. "info@friendsfood.co.uk". */
+  CONTACT_TO?: string;
+  /** Sender address on the shop domain, e.g. "website@friendsfood.co.uk". */
+  CONTACT_FROM?: string;
 }
 
 export const SETTINGS_KEY = "settings";

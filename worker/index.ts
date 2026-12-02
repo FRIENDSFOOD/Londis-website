@@ -7,14 +7,17 @@
 import * as publicSettings from "./api/settings";
 import * as adminMe from "./api/admin/me";
 import * as adminSettings from "./api/admin/settings";
+import * as contact from "./api/contact";
 import { json, type Env, type Handler } from "./lib/env";
 
-type Route = Partial<Record<"GET" | "PUT", Handler>>;
+type Method = "GET" | "PUT" | "POST";
+type Route = Partial<Record<Method, Handler>>;
 
 const routes: Record<string, Route> = {
   "/api/settings": { GET: publicSettings.onRequestGet },
   "/api/admin/me": { GET: adminMe.onRequestGet },
   "/api/admin/settings": { GET: adminSettings.onRequestGet, PUT: adminSettings.onRequestPut },
+  "/api/contact": { POST: contact.onRequestPost },
 };
 
 const apiHeaders = {
@@ -30,7 +33,7 @@ export default {
     if (pathname.startsWith("/api/")) {
       const route = routes[pathname.replace(/\/+$/, "")];
       if (!route) return json({ error: "Not found" }, 404, apiHeaders);
-      const handler = route[request.method as "GET" | "PUT"];
+      const handler = route[request.method as Method];
       if (!handler)
         return json({ error: "Method not allowed" }, 405, { ...apiHeaders, allow: Object.keys(route).join(", ") });
       try {

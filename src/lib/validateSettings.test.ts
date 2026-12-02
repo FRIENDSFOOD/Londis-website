@@ -58,7 +58,9 @@ describe("validateSettings (server-side check on every admin save)", () => {
   });
   it("checks date ranges", () => {
     const s = good();
-    s.seasonalHours = [{ name: "Summer", from: "2027-08-31", to: "2027-07-01", open: "08:00", close: "22:00" }] as never;
+    s.seasonalHours = [
+      { name: "Summer", from: "2027-08-31", to: "2027-07-01", open: "08:00", close: "22:00" },
+    ] as never;
     expect(validateSettings(s).ok).toBe(false);
   });
 });

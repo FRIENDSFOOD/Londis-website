@@ -153,13 +153,7 @@ export const site = {
     { name: "Uber Eats", url: "", fallback: "https://www.ubereats.com/gb", color: "#06C167" },
     { name: "theSHOPZ", url: "", fallback: "", color: "#6B4EFF", comingSoon: true },
   ],
-
-  /**
-   * Forms: paste a Formspree (https://formspree.io) or similar endpoint URL
-   * here to receive contact & job applications by email. While empty, the
-   * forms validate and show a success message but do not send anywhere.
-   */
-  formEndpoint: "",
+  // Website forms are emailed to CONTACT_TO in wrangler.toml and also open WhatsApp.
 };
 
 const q = encodeURIComponent("105 Bath Lane, Leicester LE3 5AU");

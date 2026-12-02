@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Briefcase, CheckCircle2, Clock, Loader2 } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
 import Reveal from "@/components/Reveal";
-import { hasFormEndpoint, isEmail, isUkPhone, submitForm } from "@/lib/submitForm";
+import { honeypotValue, isEmail, isUkPhone, submitForm } from "@/lib/submitForm";
 
 const roles = [
   {
@@ -59,9 +59,13 @@ export default function Careers() {
     if (!validate()) return;
     setSending(true);
     try {
-      const how = await submitForm("Job application", { ...form });
-      if (how === "sent") {
-        toast.success("Application sent! Thank you — we'll be in touch soon.");
+      const { emailed } = await submitForm(
+        "Job application",
+        { ...form },
+        honeypotValue(ev.currentTarget as HTMLFormElement),
+      );
+      if (emailed) {
+        toast.success("Application emailed to the shop. WhatsApp is opening too — just press send.");
         setForm(empty);
       } else toast.success("Opening WhatsApp — just press send to apply.");
     } catch {
@@ -111,6 +115,14 @@ export default function Careers() {
 
           <Reveal className="lg:col-span-3">
             <form onSubmit={onSubmit} noValidate className="card space-y-5 p-7 md:p-9">
+              <input
+                type="text"
+                name="website"
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                className="hidden"
+              />
               <h2 className="text-2xl">Apply now</h2>
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
@@ -183,8 +195,7 @@ export default function Careers() {
                 {errors.message && <p className="error">{errors.message}</p>}
               </div>
               <button type="submit" disabled={sending} className="btn-primary w-full sm:w-auto">
-                {sending && <Loader2 className="h-4 w-4 animate-spin" />}{" "}
-                {hasFormEndpoint() ? "Send application" : "Send via WhatsApp"}
+                {sending && <Loader2 className="h-4 w-4 animate-spin" />} Send application
               </button>
               <p className="text-xs text-ink/70">
                 By applying you agree to us using your details to process your application, as described in our privacy
