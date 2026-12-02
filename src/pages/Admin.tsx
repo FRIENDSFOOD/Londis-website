@@ -45,12 +45,12 @@ async function api<T>(path: string, init?: RequestInit): Promise<{ status: numbe
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
-const SECTIONS: { key: Section; label: string; icon: typeof Clock }[] = [
-  { key: "overview", label: "Overview", icon: LayoutDashboard },
-  { key: "hours", label: "Hours & services", icon: Clock },
-  { key: "candidates", label: "Candidates", icon: Users },
-  { key: "roles", label: "Job roles", icon: Briefcase },
-  { key: "security", label: "Login & security", icon: ShieldCheck },
+const SECTIONS: { key: Section; label: string; short: string; icon: typeof Clock }[] = [
+  { key: "overview", label: "Overview", short: "Home", icon: LayoutDashboard },
+  { key: "hours", label: "Hours & services", short: "Hours", icon: Clock },
+  { key: "candidates", label: "Candidates", short: "People", icon: Users },
+  { key: "roles", label: "Job roles", short: "Roles", icon: Briefcase },
+  { key: "security", label: "Login & security", short: "Security", icon: ShieldCheck },
 ];
 
 export default function Admin() {
@@ -67,13 +67,34 @@ export default function Admin() {
     window.scrollTo({ top: 0 });
   };
 
+  // Admin-only head tags: no indexing, and "Add to Home Screen" as the Londis Admin app
   useEffect(() => {
-    const meta = document.createElement("meta");
-    meta.name = "robots";
-    meta.content = "noindex, nofollow";
-    document.head.appendChild(meta);
-    document.title = "Admin · Londis Bath Lane";
-    return () => meta.remove();
+    const tags: HTMLElement[] = [];
+    const add = (tag: "meta" | "link", attrs: Record<string, string>) => {
+      const el = document.createElement(tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+      document.head.appendChild(el);
+      tags.push(el);
+    };
+    add("meta", { name: "robots", content: "noindex, nofollow" });
+    add("link", { rel: "manifest", href: "/admin-app/manifest.webmanifest" });
+    add("link", { rel: "apple-touch-icon", href: "/admin-app/apple-touch-icon.png" });
+    add("meta", { name: "apple-mobile-web-app-title", content: "Londis Admin" });
+    add("meta", { name: "apple-mobile-web-app-capable", content: "yes" });
+    add("meta", { name: "mobile-web-app-capable", content: "yes" });
+    add("meta", { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" });
+    // Swap the site's theme colour for the admin's dark green while here
+    const theme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    const prevTheme = theme?.content;
+    if (theme) theme.content = "#0F3B22";
+    else add("meta", { name: "theme-color", content: "#0F3B22" });
+    const prevTitle = document.title;
+    document.title = "Londis Admin";
+    return () => {
+      tags.forEach((t) => t.remove());
+      if (theme && prevTheme) theme.content = prevTheme;
+      document.title = prevTitle;
+    };
   }, []);
 
   useEffect(() => {
@@ -114,10 +135,13 @@ export default function Admin() {
       {/* Sidebar (desktop) */}
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-forest text-white lg:flex">
         <div className="px-6 pb-6 pt-7">
-          <div className="[&_span:first-child]:!text-white">
-            <Logo light />
+          <div className="flex items-center gap-3">
+            <img src="/admin-app/icon-192.png" alt="" className="h-11 w-11 rounded-xl shadow-lg" />
+            <span className="leading-tight">
+              <span className="block font-display text-lg font-extrabold">Londis Admin</span>
+              <span className="block text-xs text-white/60">Bath Lane</span>
+            </span>
           </div>
-          <p className="mt-3 text-xs font-semibold uppercase tracking-widest text-white/50">Admin</p>
         </div>
         <nav className="flex-1 space-y-1 px-3" aria-label="Admin sections">
           {SECTIONS.map(({ key, label, icon: Icon }) => (
@@ -155,38 +179,58 @@ export default function Admin() {
       </aside>
 
       <div className="min-w-0 flex-1">
-        {/* Top bar (mobile) */}
-        <header className="sticky top-0 z-30 border-b bg-white lg:hidden">
-          <div className="flex h-16 items-center justify-between px-4">
-            <span className="font-display text-xl font-extrabold text-londis">
-              Londis <span className="text-sm font-semibold text-ink/50">Admin</span>
+        {/* Top bar (mobile / installed app) */}
+        <header className="sticky top-0 z-30 bg-forest pt-[env(safe-area-inset-top)] text-white shadow-md lg:hidden">
+          <div className="flex h-14 items-center justify-between px-4">
+            <span className="flex items-center gap-2.5">
+              <img src="/admin-app/icon-192.png" alt="" className="h-8 w-8 rounded-lg" />
+              <span className="leading-tight">
+                <span className="block font-display text-base font-extrabold">Londis Admin</span>
+                <span className="block text-[11px] text-white/60">
+                  {SECTIONS.find((x) => x.key === section)?.label}
+                </span>
+              </span>
             </span>
             <a
               href="/cdn-cgi/access/logout"
-              className="rounded-full p-2 text-ink/70 hover:bg-gray-100"
+              className="rounded-full p-2 text-white/80 hover:bg-white/10"
               aria-label="Sign out"
             >
               <LogOut className="h-5 w-5" />
             </a>
           </div>
-          <nav className="flex gap-1 overflow-x-auto px-2 pb-2" aria-label="Admin sections">
-            {SECTIONS.map(({ key, label, icon: Icon }) => (
+        </header>
+
+        {/* Bottom tabs (mobile / installed app) */}
+        <nav
+          className="fixed inset-x-0 bottom-0 z-40 border-t bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+          aria-label="Admin sections"
+        >
+          <div className="grid grid-cols-5">
+            {SECTIONS.map(({ key, short, icon: Icon }) => (
               <button
                 key={key}
                 type="button"
                 onClick={() => go(key)}
                 aria-current={section === key ? "page" : undefined}
-                className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${
-                  section === key ? "bg-brand text-white" : "bg-gray-100 text-ink/70"
+                className={`flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold ${
+                  section === key ? "text-brand" : "text-ink/50"
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" /> {label}
+                <span
+                  className={`grid h-7 w-12 place-items-center rounded-full ${section === key ? "bg-brand-light" : ""}`}
+                >
+                  <Icon className="h-5 w-5" />
+                </span>
+                {short}
               </button>
             ))}
-          </nav>
-        </header>
+          </div>
+        </nav>
 
-        <main className={`mx-auto px-4 py-8 md:px-8 md:py-10 ${section === "hours" ? "max-w-4xl" : "max-w-6xl"}`}>
+        <main
+          className={`mx-auto px-4 pb-32 pt-6 md:px-8 md:pt-10 lg:pb-10 ${section === "hours" ? "max-w-4xl" : "max-w-6xl"}`}
+        >
           {section === "overview" && <Overview email={email} go={go} />}
           {section === "hours" && <Editor email={email} />}
           {section === "candidates" && <Candidates openId={openId} />}
@@ -652,7 +696,7 @@ function Editor({ email }: { email: string }) {
       </Section>
 
       {/* SAVE BAR */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-white/95 backdrop-blur">
+      <div className="fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-30 border-t bg-white/95 backdrop-blur lg:bottom-0 lg:left-64">
         <div className="container flex max-w-4xl items-center justify-between gap-4 py-4">
           <span className="text-sm text-ink/70">{dirty ? "You have unsaved changes" : "All changes saved"}</span>
           <button className="btn-primary" onClick={save} disabled={saving || !dirty}>
