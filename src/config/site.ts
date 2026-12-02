@@ -59,8 +59,8 @@ export const site = {
   phoneHref: "tel:+441163194464",
   whatsapp: "07399 799977",
   whatsappHref: "https://wa.me/447399799977",
-  // TODO: add the shop email (leave "" to hide it everywhere)
-  email: "",
+  // Shop email (leave "" to hide it everywhere)
+  email: "info@friendsfood.co.uk",
 
   /**
    * DEFAULT hours & services. Once the site is on Cloudflare, the live values are
