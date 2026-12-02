@@ -12,6 +12,15 @@ import "@fontsource/poppins/latin-800.css";
 import "@fontsource/caveat/latin-600.css";
 import "./index.css";
 
+// This site uses no service worker. Remove any left behind by an older app on this domain
+// (they can break the admin login redirect).
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker
+    .getRegistrations()
+    .then((regs) => regs.forEach((r) => r.unregister()))
+    .catch(() => {});
+}
+
 // VITE_HASH_ROUTER=1 is used for static previews that cannot rewrite URLs
 const Router = import.meta.env.VITE_HASH_ROUTER ? HashRouter : BrowserRouter;
 
