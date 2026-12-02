@@ -2,19 +2,15 @@ import { Lock } from "lucide-react";
 import { site } from "@/config/site";
 
 /**
- * "Registered with the ICO" badge. Our own design: the ICO does not allow its logo to be used
- * without permission, so this shows the registration number and links to the public register.
+ * "Registered with the ICO" badge with the registration number. Our own design: the ICO does not
+ * allow its logo to be used without its permission.
  */
 export default function IcoBadge({ tone = "dark" }: { tone?: "dark" | "light" }) {
   const dark = tone === "dark";
   return (
-    <a
-      href={`https://ico.org.uk/ESDWebPages/Entry/${site.icoNumber}`}
-      target="_blank"
-      rel="noopener noreferrer"
-      title="View our entry on the ICO register of data protection fee payers"
-      className={`inline-flex items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition ${
-        dark ? "border-white/20 bg-white/5 hover:bg-white/10" : "border-brand/25 bg-white hover:border-brand"
+    <div
+      className={`inline-flex items-center gap-2.5 rounded-xl border px-3 py-2 text-left ${
+        dark ? "border-white/20 bg-white/5" : "border-brand/25 bg-white"
       }`}
     >
       <span
@@ -30,6 +26,6 @@ export default function IcoBadge({ tone = "dark" }: { tone?: "dark" | "light" })
           Data protection reg. {site.icoNumber}
         </span>
       </span>
-    </a>
+    </div>
   );
 }
