@@ -19,9 +19,9 @@ id = "504a425d13fe4618a82d9952b65a2d87"
 
 # Admin login (Cloudflare Access). Not secret, but saves are blocked until all three are filled in.
 [vars]
-ACCESS_TEAM_DOMAIN = "friendsfood.cloudflareaccess.com"
-ACCESS_AUD = ""           # Access application › "Application Audience (AUD) Tag"
-ADMIN_EMAILS = ""         # comma-separated, e.g. "owner@example.com"
+ACCESS_TEAM_DOMAIN = "theshopz.cloudflareaccess.com"
+ACCESS_AUD = "e8dfddb5177110cf385525177357b53d4ba0475d21f5a4751b4ebe69a0cb2b51"           # Access application › "Application Audience (AUD) Tag"
+ADMIN_EMAILS = "ratheeban@friendsfood.co.uk"         # comma-separated, e.g. "owner@example.com"
 
 [observability]
 enabled = true
