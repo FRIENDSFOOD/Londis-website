@@ -1,4 +1,3 @@
-import IcoBadge from "@/components/IcoBadge";
 import { Link } from "react-router-dom";
 import { Mail, MapPin, MessageCircle, Phone, ShieldCheck } from "lucide-react";
 import Logo from "./Logo";
@@ -128,7 +127,6 @@ export default function Footer() {
               <ShieldCheck className="h-4 w-4 text-brand-bright" />
               We operate Challenge 25. No alcohol or tobacco sales to under 18s.
             </p>
-            <IcoBadge />
           </div>
         </div>
       </div>
