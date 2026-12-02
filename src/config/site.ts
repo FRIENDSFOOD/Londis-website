@@ -145,12 +145,13 @@ export const site = {
    * (open your shop in the app/website and copy the address).
    * While `url` is empty, the button goes to `fallback` (the app's homepage),
    * or, if there is no fallback, shows "Search Londis Bath Lane in the app".
+   * Set `comingSoon: true` to show a "Coming soon" card with no link.
    */
   delivery: [
     { name: "Deliveroo", url: "", fallback: "https://deliveroo.co.uk/", color: "#00CCBC" },
     { name: "Just Eat", url: "", fallback: "https://www.just-eat.co.uk/", color: "#FF8000" },
     { name: "Uber Eats", url: "", fallback: "https://www.ubereats.com/gb", color: "#06C167" },
-    { name: "TheShopz", url: "", fallback: "", color: "#6B4EFF" },
+    { name: "theSHOPZ", url: "", fallback: "", color: "#6B4EFF", comingSoon: true },
   ],
 
   /**

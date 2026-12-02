@@ -16,7 +16,7 @@ export default function QuickInfo() {
       to: "/#about",
       dot: status.open ? "bg-londis" : "bg-gray-400",
     },
-    { Icon: Bike, title: "Home delivery", sub: "Deliveroo, Just Eat, Uber Eats & TheShopz", to: "/#delivery" },
+    { Icon: Bike, title: "Home delivery", sub: "Deliveroo, Just Eat & Uber Eats · theSHOPZ soon", to: "/#delivery" },
     { Icon: Receipt, title: "Bills & top-ups", sub: "PayPoint · Payzone · Lottery", to: "/#services" },
     { Icon: Package, title: "Parcels & cashback", sub: "Drop off, collect & get cash back", to: "/#services" },
   ];
