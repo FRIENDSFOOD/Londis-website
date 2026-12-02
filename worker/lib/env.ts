@@ -18,6 +18,14 @@ export interface Env {
   CONTACT_TO?: string;
   /** Sender address on the shop domain, e.g. "website@friendsfood.co.uk". */
   CONTACT_FROM?: string;
+  /** Careers database (vacancies + candidates). */
+  DB?: D1Database;
+  /** Private bucket holding uploaded CVs. Never public; admins download through the Worker. */
+  CVS?: R2Bucket;
+  /** Email binding for applicant confirmations (fixed wording; needs Workers Paid to reach any address). */
+  APPLICANT_EMAIL?: SendEmail;
+  /** Cloudflare Turnstile secret (Worker secret) for spam protection on the careers forms. */
+  TURNSTILE_SECRET?: string;
 }
 
 export const SETTINGS_KEY = "settings";
@@ -34,5 +42,11 @@ export const json = (body: unknown, status = 200, extra: Record<string, string> 
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extra },
   });
 
-/** A request handler for one API route. */
-export type Handler = (ctx: { request: Request; env: Env }) => Promise<Response>;
+/** A request handler for one API route. `params` holds values captured from the path (e.g. an id). */
+export type Handler = (ctx: { request: Request; env: Env; params?: Record<string, string> }) => Promise<Response>;
+
+/** Rejects cross-site requests: only pages on this website may change data. */
+export const sameOrigin = (request: Request) => {
+  const origin = request.headers.get("origin");
+  return !!origin && origin === new URL(request.url).origin;
+};

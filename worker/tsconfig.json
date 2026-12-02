@@ -11,5 +11,5 @@
     "baseUrl": "..",
     "paths": { "@/*": ["src/*"] }
   },
-  "include": ["./**/*.ts", "../src/lib/validateSettings.ts", "../src/config/site.ts"]
+  "include": ["./**/*.ts", "../src/lib/validateSettings.ts", "../src/config/site.ts", "../src/lib/careersOptions.ts"]
 }

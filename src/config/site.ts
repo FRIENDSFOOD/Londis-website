@@ -154,6 +154,8 @@ export const site = {
     { name: "theSHOPZ", url: "", fallback: "", color: "#6B4EFF", comingSoon: true },
   ],
   // Website forms are emailed to CONTACT_TO in wrangler.toml and also open WhatsApp.
+  /** Cloudflare Turnstile site key (public) for spam protection on the careers forms. */
+  turnstileSiteKey: "0x4AAAAAAGclUCrDklr2OGnq",
 };
 
 const q = encodeURIComponent("105 Bath Lane, Leicester LE3 5AU");

@@ -31,6 +31,26 @@ CONTACT_FROM = "website@friendsfood.co.uk"
 name = "EMAIL"
 destination_address = "info@friendsfood.co.uk"
 
+# Applicant confirmation emails (fixed wording). Sending to any address needs the Workers Paid plan;
+# on the Free plan these are skipped and the applicant sees their reference on screen instead.
+[[send_email]]
+name = "APPLICANT_EMAIL"
+
+# Careers: vacancies + candidates database, and private CV storage
+[[d1_databases]]
+binding = "DB"
+database_name = "londis-careers"
+database_id = "48342008-8f98-4a45-bfc8-99ccd264e242"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "CVS"
+bucket_name = "londis-cvs"
+
+# Daily at 03:17 UTC: delete candidate records past the retention period
+[triggers]
+crons = ["17 3 * * *"]
+
 # Max 5 form submissions per visitor per minute
 [[ratelimits]]
 name = "CONTACT_LIMIT"

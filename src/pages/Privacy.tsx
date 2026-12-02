@@ -49,9 +49,48 @@ export default function Privacy() {
           <div>
             <h2>How long we keep it</h2>
             <p>
-              Enquiries are kept for up to 12 months. Job applications are kept for up to 6 months after the recruitment
-              process ends, unless you are employed, in which case they form part of your staff record.
+              Enquiries are kept for up to 12 months. Job applications and registered interest are kept as described in
+              the job applicants section above.
             </p>
+          </div>
+
+          <div id="careers" className="scroll-mt-28 rounded-2xl bg-brand-light p-6">
+            <h2>Job applicants and registered interest</h2>
+            <p>
+              When you apply for a job or register your interest on our Careers page, FRIENDS FOOD RETAIL LIMITED
+              (trading as Londis, 105 Bath Lane, Leicester LE3 5AU) is the controller of your information.
+            </p>
+            <ul className="mt-3 space-y-1">
+              <li>
+                <strong>What we collect:</strong> your name, email, mobile number, preferred branch, the role or type of
+                work you want, full/part-time preference, availability, previous experience, your answer to the
+                right-to-work question, anything else you choose to tell us, and your CV if you upload one.
+              </li>
+              <li>
+                <strong>What we don't ask for:</strong> passports, visas or National Insurance numbers. We only check
+                right-to-work documents if we offer you a job.
+              </li>
+              <li>
+                <strong>Why:</strong> to consider you for work with us, contact you about it, and arrange interviews.
+                Our lawful basis is taking steps at your request before entering into a contract, and our legitimate
+                interest in recruiting staff.
+              </li>
+              <li>
+                <strong>Who sees it:</strong> only the managers responsible for recruitment. Your details and CV are
+                stored privately on Cloudflare (our website host) and can only be opened after a secure sign-in. We also
+                receive an email notification without your CV attached.
+              </li>
+              <li>
+                <strong>How long:</strong> registered interest is kept for 6 months, then deleted automatically.
+                Applications are deleted 6 months after a final decision. If you join us, your application becomes part
+                of your staff record.
+              </li>
+              <li>
+                <strong>Your choices:</strong> you can withdraw at any time, or ask us to update or delete your details,
+                by emailing <a href="mailto:info@friendsfood.co.uk">info@friendsfood.co.uk</a> with your reference
+                number.
+              </li>
+            </ul>
           </div>
 
           <div>

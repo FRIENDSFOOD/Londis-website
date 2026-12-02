@@ -1,5 +1,6 @@
 import { ReactNode, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import Recruitment from "./admin/Recruitment";
 import { toast } from "sonner";
 import { ArrowDown, ArrowUp, CalendarPlus, Copy, Loader2, LogOut, Plus, Save, ShieldCheck, Trash2 } from "lucide-react";
 import { mergeSettings, useSettings, type Settings } from "@/lib/settings";
@@ -28,6 +29,9 @@ const todayISO = () => new Date().toISOString().slice(0, 10);
 export default function Admin() {
   const [status, setStatus] = useState<Status>("checking");
   const [email, setEmail] = useState("");
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("tab") === "recruitment" ? "recruitment" : "settings";
+  const openId = Number(params.get("id")) || undefined;
 
   useEffect(() => {
     const meta = document.createElement("meta");
@@ -72,9 +76,34 @@ export default function Admin() {
           </div>
         </div>
       </header>
-      <main className="container max-w-4xl py-10">
+      {status === "ok" && (
+        <nav className="border-b bg-white" aria-label="Admin sections">
+          <div className={`container flex gap-1 ${tab === "settings" ? "max-w-4xl" : "max-w-6xl"}`}>
+            {(
+              [
+                ["settings", "Opening hours & services"],
+                ["recruitment", "Recruitment"],
+              ] as const
+            ).map(([key, text]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setParams(key === "settings" ? {} : { tab: key })}
+                aria-current={tab === key ? "page" : undefined}
+                className={`border-b-2 px-4 py-3 text-sm font-semibold transition ${
+                  tab === key ? "border-brand text-brand" : "border-transparent text-ink/60 hover:text-ink"
+                }`}
+              >
+                {text}
+              </button>
+            ))}
+          </div>
+        </nav>
+      )}
+      <main className={`container py-10 ${status === "ok" && tab === "recruitment" ? "max-w-6xl" : "max-w-4xl"}`}>
         {status === "checking" && <Spinner />}
-        {status === "ok" && <Editor email={email} />}
+        {status === "ok" && tab === "settings" && <Editor email={email} />}
+        {status === "ok" && tab === "recruitment" && <Recruitment openId={openId} />}
         {status !== "checking" && status !== "ok" && <Notice status={status} />}
       </main>
     </div>

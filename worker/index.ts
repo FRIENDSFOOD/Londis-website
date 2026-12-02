@@ -8,17 +8,47 @@ import * as publicSettings from "./api/settings";
 import * as adminMe from "./api/admin/me";
 import * as adminSettings from "./api/admin/settings";
 import * as contact from "./api/contact";
+import * as careers from "./api/careers";
+import * as adminCareers from "./api/admin/careers";
+import { RETENTION_DAYS } from "./lib/careers";
 import { json, type Env, type Handler } from "./lib/env";
 
-type Method = "GET" | "PUT" | "POST";
+type Method = "GET" | "PUT" | "POST" | "PATCH" | "DELETE";
 type Route = Partial<Record<Method, Handler>>;
 
-const routes: Record<string, Route> = {
-  "/api/settings": { GET: publicSettings.onRequestGet },
-  "/api/admin/me": { GET: adminMe.onRequestGet },
-  "/api/admin/settings": { GET: adminSettings.onRequestGet, PUT: adminSettings.onRequestPut },
-  "/api/contact": { POST: contact.onRequestPost },
-};
+/** Exact paths, plus patterns with ":id" for single records. */
+const routes: [string, Route][] = [
+  ["/api/settings", { GET: publicSettings.onRequestGet }],
+  ["/api/contact", { POST: contact.onRequestPost }],
+  ["/api/careers/vacancies", { GET: careers.listVacancies }],
+  ["/api/careers/apply", { POST: careers.apply }],
+  ["/api/admin/me", { GET: adminMe.onRequestGet }],
+  ["/api/admin/settings", { GET: adminSettings.onRequestGet, PUT: adminSettings.onRequestPut }],
+  ["/api/admin/candidates", { GET: adminCareers.listCandidates }],
+  [
+    "/api/admin/candidates/:id",
+    { GET: adminCareers.getCandidate, PATCH: adminCareers.updateCandidate, DELETE: adminCareers.deleteCandidate },
+  ],
+  ["/api/admin/candidates/:id/cv", { GET: adminCareers.downloadCv }],
+  ["/api/admin/vacancies", { GET: adminCareers.adminVacancies, POST: adminCareers.createVacancy }],
+  ["/api/admin/vacancies/:id", { PUT: adminCareers.updateVacancy, DELETE: adminCareers.deleteVacancy }],
+];
+
+function match(pathname: string): { route: Route; params: Record<string, string> } | null {
+  const parts = pathname.split("/");
+  for (const [pattern, route] of routes) {
+    const p = pattern.split("/");
+    if (p.length !== parts.length) continue;
+    const params: Record<string, string> = {};
+    if (
+      p.every((seg, i) =>
+        seg.startsWith(":") ? /^\d{1,9}$/.test(parts[i]) && (params[seg.slice(1)] = parts[i]) : seg === parts[i],
+      )
+    )
+      return { route, params };
+  }
+  return null;
+}
 
 const apiHeaders = {
   "x-content-type-options": "nosniff",
@@ -31,13 +61,14 @@ export default {
     const { pathname } = new URL(request.url);
 
     if (pathname.startsWith("/api/")) {
-      const route = routes[pathname.replace(/\/+$/, "")];
-      if (!route) return json({ error: "Not found" }, 404, apiHeaders);
+      const found = match(pathname.replace(/\/+$/, ""));
+      if (!found) return json({ error: "Not found" }, 404, apiHeaders);
+      const { route, params } = found;
       const handler = route[request.method as Method];
       if (!handler)
         return json({ error: "Method not allowed" }, 405, { ...apiHeaders, allow: Object.keys(route).join(", ") });
       try {
-        const res = await handler({ request, env });
+        const res = await handler({ request, env, params });
         for (const [k, v] of Object.entries(apiHeaders)) res.headers.set(k, v);
         return res;
       } catch (e) {
@@ -47,5 +78,12 @@ export default {
     }
 
     return env.ASSETS.fetch(request);
+  },
+
+  /** Daily clean-up of old candidate records (see RETENTION_DAYS). */
+  async scheduled(_event, env, ctx) {
+    ctx.waitUntil(
+      adminCareers.purgeOldCandidates(env, RETENTION_DAYS).then((n) => console.log(`careers purge: ${n} removed`)),
+    );
   },
 } satisfies ExportedHandler<Env>;
