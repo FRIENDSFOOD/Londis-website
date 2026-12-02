@@ -30,7 +30,7 @@ import { SERVICE_ICONS } from "@/components/ServiceLogo";
 
 /**
  * Admin page. Login is handled by Cloudflare Access before this page even loads
- * (email one-time code); the Cloudflare functions check that login again on every save.
+ * (Google Workspace sign-in with 2-Step Verification); the Worker checks that login again on every request.
  */
 
 type Status = "checking" | "ok" | "signed-out" | "forbidden" | "not-configured" | "unavailable";
@@ -210,7 +210,7 @@ function Notice({ status }: { status: Exclude<Status, "checking" | "ok"> }) {
   const text: Record<typeof status, { title: string; body: ReactNode }> = {
     "signed-out": {
       title: "Please sign in",
-      body: <>Your sign-in has expired. Reload this page to sign in again with your email code.</>,
+      body: <>Your sign-in has expired. Reload this page to sign in again with your Google account.</>,
     },
     forbidden: {
       title: "Not an admin account",

@@ -1,5 +1,7 @@
 import { KeyRound, LogOut, Mail, ShieldCheck } from "lucide-react";
 
+const GOOGLE_SECURITY = "https://myaccount.google.com/security";
+
 /** Admin: how sign-in works and how to sign out. */
 export default function Security({ email }: { email: string }) {
   return (
@@ -15,7 +17,8 @@ export default function Security({ email }: { email: string }) {
         <ul className="space-y-3 text-sm text-ink/80">
           <li className="flex gap-3">
             <Mail className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
-            Sign-in is handled by Cloudflare Access before this page loads. Only approved email addresses can get in.
+            You sign in with your Google Workspace account (password plus Google 2-Step Verification — authenticator app
+            or passkey). Cloudflare Access checks this before the admin loads, and only approved emails can get in.
           </li>
           <li className="flex gap-3">
             <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
@@ -27,6 +30,16 @@ export default function Security({ email }: { email: string }) {
             Sessions last 24 hours. Candidate CVs can only be downloaded while signed in.
           </li>
         </ul>
+      </section>
+      <section className="card space-y-3 p-6">
+        <h2 className="text-xl">Password, authenticator & passkeys</h2>
+        <p className="text-sm text-ink/80">
+          These are managed in your Google account. Add an authenticator app or a passkey (for example saved in
+          Bitwarden) under 2-Step Verification.
+        </p>
+        <a href={GOOGLE_SECURITY} target="_blank" rel="noopener noreferrer" className="btn-ghost w-fit px-5 py-2.5">
+          Open Google security settings
+        </a>
       </section>
       <a href="/cdn-cgi/access/logout" className="btn-primary w-fit">
         <LogOut className="h-4 w-4" /> Sign out on this device
