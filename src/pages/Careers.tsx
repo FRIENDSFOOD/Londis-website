@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
+import IcoBadge from "@/components/IcoBadge";
 import Turnstile, { type TurnstileHandle } from "@/components/Turnstile";
 import { usePageMeta } from "@/lib/usePageMeta";
 import { isEmail, isUkPhone } from "@/lib/submitForm";
@@ -553,10 +554,13 @@ export default function Careers() {
 
                   <Turnstile ref={turnstile} onToken={setToken} />
 
-                  <button type="submit" disabled={sending} className="btn-primary w-full sm:w-auto">
-                    {sending && <Loader2 className="h-4 w-4 animate-spin" />}
-                    {mode === "application" ? "Submit application" : "Register my interest"}
-                  </button>
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <button type="submit" disabled={sending} className="btn-primary w-full sm:w-auto">
+                      {sending && <Loader2 className="h-4 w-4 animate-spin" />}
+                      {mode === "application" ? "Submit application" : "Register my interest"}
+                    </button>
+                    <IcoBadge tone="light" />
+                  </div>
                 </div>
               </form>
             )}

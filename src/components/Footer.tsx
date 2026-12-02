@@ -1,3 +1,4 @@
+import IcoBadge from "@/components/IcoBadge";
 import { Link } from "react-router-dom";
 import { Mail, MapPin, MessageCircle, Phone, ShieldCheck } from "lucide-react";
 import Logo from "./Logo";
@@ -122,10 +123,13 @@ export default function Footer() {
             {site.tradingAs}. Registered in England &amp; Wales, company no. {site.companyNumber}. ICO reg.{" "}
             {site.icoNumber}. All rights reserved.
           </p>
-          <p className="flex items-center gap-2 font-medium text-white">
-            <ShieldCheck className="h-4 w-4 text-brand-bright" />
-            We operate Challenge 25. No alcohol or tobacco sales to under 18s.
-          </p>
+          <div className="flex flex-col items-center gap-3 lg:items-end">
+            <p className="flex items-center gap-2 font-medium text-white">
+              <ShieldCheck className="h-4 w-4 text-brand-bright" />
+              We operate Challenge 25. No alcohol or tobacco sales to under 18s.
+            </p>
+            <IcoBadge />
+          </div>
         </div>
       </div>
     </footer>

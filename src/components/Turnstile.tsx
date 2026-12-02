@@ -56,6 +56,8 @@ const Turnstile = forwardRef<TurnstileHandle, { onToken: (token: string) => void
           sitekey: site.turnstileSiteKey,
           theme: "light",
           size: "flexible",
+          // Only shown if Cloudflare needs the visitor to tick a box; most people never see it.
+          appearance: "interaction-only",
           callback: (t: string) => cb.current(t),
           "expired-callback": () => cb.current(""),
           "error-callback": () => cb.current(""),
@@ -69,7 +71,7 @@ const Turnstile = forwardRef<TurnstileHandle, { onToken: (token: string) => void
     };
   }, []);
 
-  return <div ref={box} className="min-h-[65px]" />;
+  return <div ref={box} />;
 });
 
 export default Turnstile;
