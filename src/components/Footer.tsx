@@ -119,7 +119,8 @@ export default function Footer() {
         <div className="container flex flex-col items-center gap-3 pb-8 pt-6 text-center text-xs lg:flex-row lg:justify-between lg:gap-8 lg:pb-24 lg:text-left">
           <p>
             © {site.established < year ? `${site.established}–${year}` : year} {site.companyName} trading as{" "}
-            {site.tradingAs}. Registered in England &amp; Wales, company no. {site.companyNumber}. All rights reserved.
+            {site.tradingAs}. Registered in England &amp; Wales, company no. {site.companyNumber}. ICO reg.{" "}
+            {site.icoNumber}. All rights reserved.
           </p>
           <p className="flex items-center gap-2 font-medium text-white">
             <ShieldCheck className="h-4 w-4 text-brand-bright" />

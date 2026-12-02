@@ -54,6 +54,8 @@ export const site = {
   },
 
   companyNumber: "11076994",
+  /** ICO data protection registration (renew yearly; current to 28 Sep 2027). */
+  icoNumber: "ZC261332",
 
   phone: "0116 319 4464",
   phoneHref: "tel:+441163194464",

@@ -18,7 +18,8 @@ export default function Privacy() {
             <p>
               This website is operated by {site.companyName} (registered in England &amp; Wales, company number{" "}
               {site.companyNumber}), trading as "{site.tradingAs}", of {site.address.full}. We are the data controller
-              for any personal information collected through this website. You can contact us
+              for any personal information collected through this website, and we are registered with the Information
+              Commissioner's Office (ICO) under registration number {site.icoNumber}. You can contact us
               {site.email ? ` at ${site.email},` : ""} on {site.phone}, or on WhatsApp at {site.whatsapp}.
             </p>
           </div>
