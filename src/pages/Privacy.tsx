@@ -19,15 +19,7 @@ export default function Privacy() {
               This website is operated by {site.companyName} (registered in England &amp; Wales, company number{" "}
               {site.companyNumber}), trading as "{site.tradingAs}", of {site.address.full}. We are the data controller
               for any personal information collected through this website, and we are registered with the Information
-              Commissioner's Office (ICO) under registration number{" "}
-              <a
-                href={`https://ico.org.uk/ESDWebPages/Entry/${site.icoNumber}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {site.icoNumber}
-              </a>
-              . You can contact us
+              Commissioner's Office (ICO) under registration number {site.icoNumber}. You can contact us
               {site.email ? ` at ${site.email},` : ""} on {site.phone}, or on WhatsApp at {site.whatsapp}.
             </p>
           </div>
