@@ -23,7 +23,7 @@ export default function Delivery() {
                 <span className="flex h-1.5 items-center justify-between gap-2">
                   <span className="h-1.5 w-12 rounded-full" style={{ backgroundColor: d.color }} aria-hidden />
                   {soon && (
-                    <span className="rounded-full whitespace-nowrap bg-sun px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-ink">
+                    <span className="whitespace-nowrap rounded-full bg-sun px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-ink">
                       <span className="sm:hidden">Soon</span>
                       <span className="hidden sm:inline">Coming soon</span>
                     </span>
