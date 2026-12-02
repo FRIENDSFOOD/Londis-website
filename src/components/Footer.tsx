@@ -4,7 +4,7 @@ import Logo from "./Logo";
 import SocialIcons from "./SocialIcons";
 import { fmtRange, todayName } from "@/lib/hours";
 import { useSettings } from "@/lib/settings";
-import { site } from "@/config/site";
+import { site, whatsappChatHref, emailHref } from "@/config/site";
 
 export default function Footer() {
   const year = new Date().getFullYear();
@@ -94,7 +94,7 @@ export default function Footer() {
             </li>
             <li>
               <a
-                href={site.whatsappHref}
+                href={whatsappChatHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex gap-2 hover:text-white"
@@ -105,7 +105,7 @@ export default function Footer() {
             </li>
             {site.email && (
               <li>
-                <a href={`mailto:${site.email}`} className="flex gap-2 hover:text-white">
+                <a href={emailHref()} className="flex gap-2 hover:text-white">
                   <Mail className="h-4 w-4 text-brand-bright" />
                   {site.email}
                 </a>

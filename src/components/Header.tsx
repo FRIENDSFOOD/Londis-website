@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Bike, Clock, MapPin, Menu, MessageCircle, Phone, X } from "lucide-react";
 import Logo from "./Logo";
-import { directionsUrl, site } from "@/config/site";
+import { directionsUrl, site, whatsappChatHref } from "@/config/site";
 import { mainNav } from "@/content/navigation";
 import { useActiveSection } from "@/lib/useActiveSection";
 import { openStatus } from "@/lib/hours";
@@ -128,7 +128,7 @@ export default function Header() {
                 <a href={site.phoneHref} className="btn-primary">
                   <Phone className="h-4 w-4" /> Call
                 </a>
-                <a href={site.whatsappHref} target="_blank" rel="noopener noreferrer" className="btn-ghost">
+                <a href={whatsappChatHref} target="_blank" rel="noopener noreferrer" className="btn-ghost">
                   <MessageCircle className="h-4 w-4" /> WhatsApp
                 </a>
               </div>

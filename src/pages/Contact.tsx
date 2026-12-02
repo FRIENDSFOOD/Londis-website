@@ -5,7 +5,7 @@ import { Loader2, Mail, MapPin, MessageCircle, Navigation, Phone } from "lucide-
 import PageHeader from "@/components/PageHeader";
 import OpeningHours from "@/components/OpeningHours";
 import MapEmbed from "@/components/MapEmbed";
-import { directionsUrl, site } from "@/config/site";
+import { directionsUrl, site, whatsappChatHref, emailHref } from "@/config/site";
 import { honeypotValue, isEmail, submitForm } from "@/lib/submitForm";
 
 type Form = { name: string; email: string; message: string };
@@ -71,7 +71,7 @@ export default function Contact() {
                 </span>
               </a>
               <a
-                href={site.whatsappHref}
+                href={whatsappChatHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex gap-4 hover:text-brand"
@@ -83,7 +83,7 @@ export default function Contact() {
                 </span>
               </a>
               {site.email && (
-                <a href={`mailto:${site.email}`} className="flex gap-4 hover:text-brand">
+                <a href={emailHref()} className="flex gap-4 hover:text-brand">
                   <Mail className="h-6 w-6 shrink-0 text-brand" />
                   <span>
                     <span className="block text-xs uppercase text-ink/70">Email</span>

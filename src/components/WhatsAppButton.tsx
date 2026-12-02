@@ -1,11 +1,11 @@
 import { MessageCircle } from "lucide-react";
-import { site } from "@/config/site";
+import { site, whatsappChatHref } from "@/config/site";
 
 /** Floating "Message us" button, bottom-right on every page. */
 export default function WhatsAppButton() {
   return (
     <a
-      href={site.whatsappHref}
+      href={whatsappChatHref}
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`Message us on WhatsApp: ${site.whatsapp}`}

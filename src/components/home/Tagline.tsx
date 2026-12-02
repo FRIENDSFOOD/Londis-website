@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { MessageCircle } from "lucide-react";
-import { site } from "@/config/site";
+import { whatsappChatHref } from "@/config/site";
 
 export default function Tagline() {
   return (
@@ -12,7 +12,7 @@ export default function Tagline() {
         </div>
         <div className="flex flex-wrap justify-center gap-3">
           <a
-            href={site.whatsappHref}
+            href={whatsappChatHref}
             target="_blank"
             rel="noopener noreferrer"
             className="btn bg-forest text-white hover:bg-ink"

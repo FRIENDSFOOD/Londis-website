@@ -21,7 +21,7 @@ import Turnstile, { type TurnstileHandle } from "@/components/Turnstile";
 import { usePageMeta } from "@/lib/usePageMeta";
 import { isEmail, isUkPhone } from "@/lib/submitForm";
 import { ANY_POSITION, BRANCHES, CV_MAX_MB, DAYS, EMPLOYMENT, type Vacancy } from "@/lib/careersOptions";
-import { site } from "@/config/site";
+import { site, emailHref } from "@/config/site";
 
 type Mode = "application" | "interest";
 
@@ -740,7 +740,7 @@ function ThankYou({ done, onAgain }: { done: { ref: string; mode: Mode; emailed:
           ? "We've also emailed you a confirmation."
           : "Please keep this reference. To update or withdraw your details, email "}
         {!done.emailed && (
-          <a href={`mailto:${site.email}`} className="font-semibold text-brand underline">
+          <a href={emailHref("Careers")} className="font-semibold text-brand underline">
             {site.email}
           </a>
         )}

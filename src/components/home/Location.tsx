@@ -1,7 +1,7 @@
 import { Car, MapPin, MessageCircle, Navigation, Phone } from "lucide-react";
 import Reveal from "@/components/Reveal";
 import MapEmbed from "@/components/MapEmbed";
-import { directionsUrl, site } from "@/config/site";
+import { directionsUrl, site, whatsappChatHref } from "@/config/site";
 
 export default function Location() {
   return (
@@ -32,7 +32,7 @@ export default function Location() {
             <li className="flex gap-4">
               <MessageCircle className="mt-1 h-6 w-6 shrink-0 text-brand" />
               <a
-                href={site.whatsappHref}
+                href={whatsappChatHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-semibold hover:text-brand"

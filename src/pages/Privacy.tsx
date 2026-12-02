@@ -1,6 +1,6 @@
 import { usePageMeta } from "@/lib/usePageMeta";
 import PageHeader from "@/components/PageHeader";
-import { site } from "@/config/site";
+import { site, emailHref } from "@/config/site";
 
 export default function Privacy() {
   usePageMeta("Privacy & Cookies");
@@ -100,8 +100,7 @@ export default function Privacy() {
               </li>
               <li>
                 <strong>Your choices:</strong> you can withdraw at any time, or ask us to update or delete your details,
-                by emailing <a href="mailto:info@friendsfood.co.uk">info@friendsfood.co.uk</a> with your reference
-                number.
+                by emailing <a href={emailHref("Data request")}>info@friendsfood.co.uk</a> with your reference number.
               </li>
             </ul>
           </div>

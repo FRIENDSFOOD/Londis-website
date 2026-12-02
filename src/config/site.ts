@@ -163,3 +163,13 @@ export const site = {
 const q = encodeURIComponent("105 Bath Lane, Leicester LE3 5AU");
 export const mapEmbedUrl = `https://maps.google.com/maps?q=${q}&t=&z=16&ie=UTF8&iwloc=&output=embed`;
 export const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${q}&destination_place_id=${site.googlePlaceId}`;
+
+/** Shop name used as the heading on messages customers send from the website. */
+export const SHOP_REF = "Londis - Bath Lane";
+
+/** WhatsApp chat link with the shop name pre-filled as a heading. */
+export const whatsappChatHref = `${site.whatsappHref}?text=${encodeURIComponent(`*${SHOP_REF}* – website enquiry\n\nHi, `)}`;
+
+/** Email link with the shop name in the subject and greeting. */
+export const emailHref = (subject = "Enquiry") =>
+  `mailto:${site.email}?subject=${encodeURIComponent(`${subject} – ${SHOP_REF}`)}&body=${encodeURIComponent(`Hi ${SHOP_REF},\n\n`)}`;

@@ -1,6 +1,6 @@
 import { Bike, MessageCircle, Navigation, Phone } from "lucide-react";
 import { Link } from "react-router-dom";
-import { directionsUrl, site } from "@/config/site";
+import { directionsUrl, site, whatsappChatHref } from "@/config/site";
 
 /** Fixed bottom bar on phones: the main actions always one tap away. */
 export default function MobileActionBar() {
@@ -14,7 +14,7 @@ export default function MobileActionBar() {
       <a href={site.phoneHref} className={item}>
         <Phone className="h-5 w-5 text-brand" /> Call
       </a>
-      <a href={site.whatsappHref} target="_blank" rel="noopener noreferrer" className={item}>
+      <a href={whatsappChatHref} target="_blank" rel="noopener noreferrer" className={item}>
         <MessageCircle className="h-5 w-5 text-brand" /> WhatsApp
       </a>
       <a href={directionsUrl} target="_blank" rel="noopener noreferrer" className={item}>
