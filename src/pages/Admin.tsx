@@ -180,10 +180,10 @@ export default function Admin() {
 
       <div className="min-w-0 flex-1">
         {/* Top bar (mobile / installed app) */}
-        <header className="sticky top-0 z-30 bg-forest pt-[env(safe-area-inset-top)] text-white shadow-md lg:hidden">
-          <div className="flex h-14 items-center justify-between px-4">
+        <header className="sticky top-0 z-30 bg-forest pt-[calc(env(safe-area-inset-top)+6px)] text-white lg:hidden">
+          <div className="flex h-12 items-center justify-between px-4 pb-1">
             <span className="flex items-center gap-2.5">
-              <img src="/admin-app/icon-192.png" alt="" className="h-8 w-8 rounded-lg" />
+              <img src="/admin-app/icon-192.png" alt="" className="h-8 w-8 rounded-[9px] ring-1 ring-white/15" />
               <span className="leading-tight">
                 <span className="block font-display text-base font-extrabold">Londis Admin</span>
                 <span className="block text-[11px] text-white/60">
@@ -193,43 +193,43 @@ export default function Admin() {
             </span>
             <a
               href="/cdn-cgi/access/logout"
-              className="rounded-full p-2 text-white/80 hover:bg-white/10"
+              className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20"
               aria-label="Sign out"
             >
-              <LogOut className="h-5 w-5" />
+              <LogOut className="h-4 w-4" />
             </a>
           </div>
         </header>
 
         {/* Bottom tabs (mobile / installed app) */}
         <nav
-          className="fixed inset-x-0 bottom-0 z-40 border-t bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white pb-[var(--safe-b)] lg:hidden"
           aria-label="Admin sections"
         >
-          <div className="grid grid-cols-5">
-            {SECTIONS.map(({ key, short, icon: Icon }) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => go(key)}
-                aria-current={section === key ? "page" : undefined}
-                className={`flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold ${
-                  section === key ? "text-brand" : "text-ink/50"
-                }`}
-              >
-                <span
-                  className={`grid h-7 w-12 place-items-center rounded-full ${section === key ? "bg-brand-light" : ""}`}
+          <div className="grid h-[var(--tabbar-h)] grid-cols-5">
+            {SECTIONS.map(({ key, short, icon: Icon }) => {
+              const on = section === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => go(key)}
+                  aria-current={on ? "page" : undefined}
+                  className={`relative flex flex-col items-center justify-center gap-0.5 text-[10px] tracking-wide transition ${
+                    on ? "font-bold text-brand" : "font-medium text-ink/45"
+                  }`}
                 >
-                  <Icon className="h-5 w-5" />
-                </span>
-                {short}
-              </button>
-            ))}
+                  {on && <span className="absolute top-0 h-[3px] w-8 rounded-b-full bg-brand" />}
+                  <Icon className="h-[21px] w-[21px]" strokeWidth={on ? 2.25 : 1.75} />
+                  {short}
+                </button>
+              );
+            })}
           </div>
         </nav>
 
         <main
-          className={`mx-auto px-4 pb-32 pt-6 md:px-8 md:pt-10 lg:pb-10 ${section === "hours" ? "max-w-4xl" : "max-w-6xl"}`}
+          className={`mx-auto px-4 pb-28 pt-6 md:px-8 md:pt-10 lg:pb-10 ${section === "hours" ? "max-w-4xl" : "max-w-6xl"}`}
         >
           {section === "overview" && <Overview email={email} go={go} />}
           {section === "hours" && <Editor email={email} />}
@@ -696,8 +696,8 @@ function Editor({ email }: { email: string }) {
       </Section>
 
       {/* SAVE BAR */}
-      <div className="fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-30 border-t bg-white/95 backdrop-blur lg:bottom-0 lg:left-64">
-        <div className="container flex max-w-4xl items-center justify-between gap-4 py-4">
+      <div className="fixed inset-x-0 bottom-[calc(var(--tabbar-h)+var(--safe-b))] z-30 border-t border-gray-200 bg-white lg:bottom-0 lg:left-64">
+        <div className="container flex max-w-4xl items-center justify-between gap-4 py-2.5 lg:py-4">
           <span className="text-sm text-ink/70">{dirty ? "You have unsaved changes" : "All changes saved"}</span>
           <button className="btn-primary" onClick={save} disabled={saving || !dirty}>
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save changes

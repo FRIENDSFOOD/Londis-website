@@ -50,8 +50,9 @@
   .card {
     @apply rounded-2xl bg-white shadow-card;
   }
+  /* Inputs: soft 8px corners, light fill, crisp focus ring */
   .input {
-    @apply w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/15;
+    @apply w-full rounded-lg border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm text-ink outline-none transition placeholder:text-ink/40 hover:border-gray-300 focus:border-brand focus:bg-white focus:ring-[3px] focus:ring-brand/15;
   }
   .label {
     @apply mb-1.5 block text-sm font-medium;
@@ -82,4 +83,16 @@
   html {
     scroll-behavior: auto;
   }
+}
+
+/* Brand-coloured checkboxes and radios */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: #1e7b34;
+}
+
+/* Admin app: bottom tab bar height + a trimmed safe area so the bar stays compact on iPhone */
+:root {
+  --tabbar-h: 50px;
+  --safe-b: max(6px, calc(env(safe-area-inset-bottom) - 14px));
 }
