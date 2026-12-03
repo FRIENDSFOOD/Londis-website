@@ -17,6 +17,7 @@ import {
   LayoutDashboard,
   Loader2,
   LogOut,
+  RefreshCw,
   Plus,
   Save,
   ShieldCheck,
@@ -166,6 +167,13 @@ export default function Admin() {
           >
             <ExternalLink className="h-4 w-4" /> View website
           </Link>
+          <button
+            type="button"
+            onClick={() => location.reload()}
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-white/80 hover:bg-white/10"
+          >
+            <RefreshCw className="h-4 w-4" /> Refresh
+          </button>
           <a
             href="/cdn-cgi/access/logout"
             className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-white/80 hover:bg-white/10"
@@ -192,13 +200,23 @@ export default function Admin() {
                 </span>
               </span>
             </span>
-            <a
-              href="/cdn-cgi/access/logout"
-              className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20"
-              aria-label="Sign out"
-            >
-              <LogOut className="h-4 w-4" />
-            </a>
+            <span className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => location.reload()}
+                className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20 active:rotate-180"
+                aria-label="Refresh"
+              >
+                <RefreshCw className="h-4 w-4" />
+              </button>
+              <a
+                href="/cdn-cgi/access/logout"
+                className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20"
+                aria-label="Sign out"
+              >
+                <LogOut className="h-4 w-4" />
+              </a>
+            </span>
           </div>
         </header>
 

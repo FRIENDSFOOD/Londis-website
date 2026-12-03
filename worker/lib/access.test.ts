@@ -111,3 +111,20 @@ describe("Saving settings (PUT /api/admin/settings)", () => {
     expect((await put(await token(), "x".repeat(70_000))).status).toBe(413);
   });
 });
+
+describe("Connect Google button (GET /api/admin/google/connect)", () => {
+  it("redirects to Google through the router instead of a server error", async () => {
+    const worker = (await import("../index")).default as { fetch: (r: Request, e: unknown) => Promise<Response> };
+    const e = env({
+      GOOGLE_CLIENT_ID: "cid",
+      GOOGLE_CLIENT_SECRET: "sec",
+      ASSETS: { fetch: async () => new Response("") },
+    });
+    const r = new Request("https://friendsfood.co.uk/api/admin/google/connect", {
+      headers: { "cf-access-jwt-assertion": await token() },
+    });
+    const res = await worker.fetch(r, e);
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toContain("accounts.google.com");
+  });
+});

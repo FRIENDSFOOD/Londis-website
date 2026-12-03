@@ -77,7 +77,9 @@ export default {
       if (!handler)
         return json({ error: "Method not allowed" }, 405, { ...apiHeaders, allow: Object.keys(route).join(", ") });
       try {
-        const res = await handler({ request, env, params });
+        // Copy so headers are writable (Response.redirect() headers are immutable).
+        const raw = await handler({ request, env, params });
+        const res = new Response(raw.body, raw);
         for (const [k, v] of Object.entries(apiHeaders)) res.headers.set(k, v);
         return res;
       } catch (e) {
