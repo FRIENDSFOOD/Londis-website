@@ -22,7 +22,7 @@ export default function Footer() {
             essentials, seven days a week.
           </p>
           <SocialIcons className="mt-6" />
-          <HygieneRating compact className="mt-6 rounded-xl bg-white p-2" />
+          <HygieneRating compact className="mt-6 rounded-[10px] bg-white p-[3px]" />
         </div>
 
         <div>
