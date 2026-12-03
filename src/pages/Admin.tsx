@@ -17,6 +17,8 @@ import {
   LayoutDashboard,
   Loader2,
   LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
   RefreshCw,
   Plus,
   Save,
@@ -59,6 +61,23 @@ export default function Admin() {
   const [status, setStatus] = useState<Status>("checking");
   const [email, setEmail] = useState("");
   const [params, setParams] = useSearchParams();
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem("admin:sidebar") === "collapsed";
+    } catch {
+      return false;
+    }
+  });
+  const toggleCollapsed = () =>
+    setCollapsed((c) => {
+      try {
+        localStorage.setItem("admin:sidebar", c ? "open" : "collapsed");
+      } catch {
+        // ignore
+      }
+      return !c;
+    });
+  const item = `flex w-full items-center gap-3 rounded-xl py-2.5 text-sm transition ${collapsed ? "justify-center px-0" : "px-3"}`;
   const raw = params.get("tab");
   // "recruitment" is the old name used in notification emails
   const section: Section =
@@ -135,15 +154,32 @@ export default function Admin() {
   return (
     <div className="min-h-screen bg-gray-50 lg:flex">
       {/* Sidebar (desktop) */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-forest text-white lg:flex">
-        <div className="px-6 pb-6 pt-7">
-          <div className="flex items-center gap-3">
-            <img src="/admin-app/icon-192.png" alt="" className="h-11 w-11 rounded-xl shadow-lg" />
-            <span className="leading-tight">
-              <span className="block font-display text-lg font-extrabold">Londis Admin</span>
-              <span className="block text-xs text-white/60">Bath Lane</span>
-            </span>
+      <aside
+        className={`sticky top-0 hidden h-screen shrink-0 flex-col bg-forest text-white transition-[width] duration-200 lg:flex ${
+          collapsed ? "w-[76px]" : "w-64"
+        }`}
+      >
+        <div
+          className={`flex items-center pb-6 pt-7 ${collapsed ? "flex-col gap-3 px-3" : "justify-between gap-2 px-5"}`}
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <img src="/admin-app/icon-192.png" alt="" className="h-11 w-11 shrink-0 rounded-xl shadow-lg" />
+            {!collapsed && (
+              <span className="min-w-0 leading-tight">
+                <span className="block truncate font-display text-lg font-extrabold">Londis Admin</span>
+                <span className="block text-xs text-white/60">Bath Lane</span>
+              </span>
+            )}
           </div>
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white"
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {collapsed ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
+          </button>
         </div>
         <nav className="flex-1 space-y-1 px-3" aria-label="Admin sections">
           {SECTIONS.map(({ key, label, icon: Icon }) => (
@@ -152,37 +188,47 @@ export default function Admin() {
               type="button"
               onClick={() => go(key)}
               aria-current={section === key ? "page" : undefined}
-              className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
+              title={collapsed ? label : undefined}
+              aria-label={collapsed ? label : undefined}
+              className={`${item} font-semibold ${
                 section === key ? "bg-white text-forest" : "text-white/80 hover:bg-white/10 hover:text-white"
               }`}
             >
-              <Icon className="h-4 w-4" /> {label}
+              <Icon className="h-4 w-4 shrink-0" /> {!collapsed && label}
             </button>
           ))}
         </nav>
         <div className="space-y-1 border-t border-white/10 p-3">
           <Link
             to="/"
-            className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-white/80 hover:bg-white/10"
+            title={collapsed ? "View website" : undefined}
+            aria-label={collapsed ? "View website" : undefined}
+            className={`${item} text-white/80 hover:bg-white/10`}
           >
-            <ExternalLink className="h-4 w-4" /> View website
+            <ExternalLink className="h-4 w-4 shrink-0" /> {!collapsed && "View website"}
           </Link>
           <button
             type="button"
             onClick={() => location.reload()}
-            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-white/80 hover:bg-white/10"
+            title={collapsed ? "Refresh" : undefined}
+            aria-label={collapsed ? "Refresh" : undefined}
+            className={`${item} text-white/80 hover:bg-white/10`}
           >
-            <RefreshCw className="h-4 w-4" /> Refresh
+            <RefreshCw className="h-4 w-4 shrink-0" /> {!collapsed && "Refresh"}
           </button>
           <a
             href="/cdn-cgi/access/logout"
-            className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-white/80 hover:bg-white/10"
+            title={collapsed ? "Sign out" : undefined}
+            aria-label={collapsed ? "Sign out" : undefined}
+            className={`${item} text-white/80 hover:bg-white/10`}
           >
-            <LogOut className="h-4 w-4" /> Sign out
+            <LogOut className="h-4 w-4 shrink-0" /> {!collapsed && "Sign out"}
           </a>
-          <div className="flex items-center gap-3 px-3 pt-3">
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-brand text-xs font-bold">{initials}</span>
-            <span className="truncate text-xs text-white/70">{email}</span>
+          <div className={`flex items-center gap-3 pt-3 ${collapsed ? "justify-center" : "px-3"}`} title={email}>
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand text-xs font-bold">
+              {initials}
+            </span>
+            {!collapsed && <span className="truncate text-xs text-white/70">{email}</span>}
           </div>
         </div>
       </aside>
