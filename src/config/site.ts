@@ -137,7 +137,9 @@ export const site = {
   },
   // Google Business listing (place ID from Google Maps)
   googlePlaceId: "ChIJCxuyLGxhd0gRttke8x1PvNk",
-  googleMapsUrl: "https://www.google.com/maps/place/?q=place_id:ChIJCxuyLGxhd0gRttke8x1PvNk",
+  // Official Maps URL format: opens the shop in the Google Maps app as well as the browser.
+  googleMapsUrl:
+    "https://www.google.com/maps/search/?api=1&query=Londis%2C%20105%20Bath%20Lane%2C%20Leicester%20LE3%205AU&query_place_id=ChIJCxuyLGxhd0gRttke8x1PvNk",
   googleReviewUrl: "https://search.google.com/local/writereview?placeid=ChIJCxuyLGxhd0gRttke8x1PvNk",
   /** Set e.g. { value: 4.6, count: 45 } to show a star-rating badge; null hides it. */
   googleRating: null as null | { value: number; count: number },
