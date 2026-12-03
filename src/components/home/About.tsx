@@ -3,7 +3,6 @@ import Reveal from "@/components/Reveal";
 import OpeningHours from "@/components/OpeningHours";
 import { site } from "@/config/site";
 import GoogleReviews from "./GoogleReviews";
-import HygieneRating from "@/components/HygieneRating";
 
 export default function About() {
   return (
@@ -66,7 +65,6 @@ export default function About() {
               </a>
             )}
           </div>
-          <HygieneRating className="mt-8" />
         </Reveal>
 
         <Reveal delay={150} className="lg:col-span-2">

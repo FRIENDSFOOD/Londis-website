@@ -683,7 +683,7 @@ function Editor({ email }: { email: string }) {
           <span>
             <span className="block font-semibold">Show food hygiene rating</span>
             <span className="text-sm text-ink/60">
-              {s.showHygieneRating ? "Visible on the home page and footer" : "Hidden from the website"}
+              {s.showHygieneRating ? "Visible in the website footer" : "Hidden from the website"}
             </span>
           </span>
           <input

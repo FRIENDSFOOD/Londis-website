@@ -29,10 +29,11 @@ export default function HygieneRating({ className = "", compact = false }: { cla
     >
       {d.badge ? (
         <img
+          className="block h-auto"
           src={d.badge}
           alt={`Food hygiene rating: ${d.rating}${d.rating === "5" ? " (Very good)" : ""}`}
-          width={compact ? 180 : 240}
-          height={compact ? 100 : 134}
+          width={compact ? 150 : 240}
+          height={compact ? 84 : 134}
           loading="lazy"
         />
       ) : (
