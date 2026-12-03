@@ -167,7 +167,7 @@ export default function GoogleSync({ status, reload }: { status: Status | null; 
             <div className="space-y-3 text-sm">
               <p className="flex items-start gap-2 text-red-800">
                 <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>
+                <span className="min-w-0 break-words [overflow-wrap:anywhere]">
                   <strong className="block">Your shop's Google profile wasn't found yet.</strong>
                   {status.lookupError || "No Business Profile found for that Google account."}
                 </span>
