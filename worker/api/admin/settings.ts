@@ -1,6 +1,7 @@
 import { validateSettings } from "../../../src/lib/validateSettings";
 import { requireAdmin } from "../../lib/access";
 import { json, SETTINGS_KEY, type Handler, type StoredSettings } from "../../lib/env";
+import { syncHoursToGoogle } from "./google";
 
 const MAX_BODY = 64 * 1024;
 
@@ -37,5 +38,7 @@ export const onRequestPut: Handler = async ({ request, env }) => {
 
   const stored: StoredSettings = { data: result.value, updatedAt: new Date().toISOString(), updatedBy: auth.email };
   await env.SETTINGS.put(SETTINGS_KEY, JSON.stringify(stored));
-  return json(stored);
+  // Also update Google Business Profile when it is connected (never blocks the save)
+  const google = await syncHoursToGoogle(env, auth.email).catch(() => null);
+  return json({ ...stored, google });
 };

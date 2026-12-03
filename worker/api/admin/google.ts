@@ -1,0 +1,234 @@
+import { site, type DayHours, type SeasonalHours } from "../../../src/config/site";
+import { requireAdmin } from "../../lib/access";
+import { json, sameOrigin, SETTINGS_KEY, type Env, type Handler, type StoredSettings } from "../../lib/env";
+import {
+  decryptToken,
+  encryptToken,
+  GOOGLE_SCOPE,
+  KV_GOOGLE,
+  KV_GOOGLE_SYNC,
+  kvState,
+  londonToday,
+  toRegularHours,
+  toSpecialHours,
+} from "../../lib/google";
+
+/** Admin: connect the shop's Google Business Profile and push opening hours to it. */
+
+type Location = { name: string; title: string; address?: string };
+type Connection = {
+  token: string; // encrypted refresh token
+  connectedBy: string;
+  connectedAt: string;
+  location?: Location;
+  choices?: Location[];
+};
+export type SyncResult = { ok: boolean; at: string; error?: string; by?: string };
+
+const ACCOUNTS = "https://mybusinessaccountmanagement.googleapis.com/v1/accounts";
+const INFO = "https://mybusinessbusinessinformation.googleapis.com/v1";
+
+const configured = (env: Env) => !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
+const redirectUri = (request: Request) => `${new URL(request.url).origin}/api/admin/google/callback`;
+const backToAdmin = (request: Request, result: string) =>
+  Response.redirect(`${new URL(request.url).origin}/admin?tab=hours&google=${encodeURIComponent(result)}`, 302);
+
+async function googleError(res: Response) {
+  try {
+    const body = (await res.json()) as { error?: { message?: string } | string; error_description?: string };
+    const e = typeof body.error === "string" ? body.error_description || body.error : body.error?.message;
+    return `${res.status}: ${e || res.statusText}`;
+  } catch {
+    return `${res.status}: ${res.statusText}`;
+  }
+}
+
+async function accessToken(env: Env, conn: Connection) {
+  const refresh = await decryptToken(conn.token, env.GOOGLE_CLIENT_SECRET!);
+  const res = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    body: new URLSearchParams({
+      client_id: env.GOOGLE_CLIENT_ID!,
+      client_secret: env.GOOGLE_CLIENT_SECRET!,
+      refresh_token: refresh,
+      grant_type: "refresh_token",
+    }),
+  });
+  if (!res.ok) throw new Error(`Google sign-in expired — please reconnect (${await googleError(res)})`);
+  return ((await res.json()) as { access_token: string }).access_token;
+}
+
+async function listLocations(token: string): Promise<Location[]> {
+  const h = { authorization: `Bearer ${token}` };
+  const acc = await fetch(ACCOUNTS, { headers: h });
+  if (!acc.ok) throw new Error(`Couldn't read Google accounts (${await googleError(acc)})`);
+  const { accounts = [] } = (await acc.json()) as { accounts?: { name: string }[] };
+  const out: Location[] = [];
+  for (const a of accounts.slice(0, 20)) {
+    const r = await fetch(`${INFO}/${a.name}/locations?readMask=name,title,storefrontAddress&pageSize=100`, {
+      headers: h,
+    });
+    if (!r.ok) continue;
+    const { locations = [] } = (await r.json()) as {
+      locations?: {
+        name: string;
+        title: string;
+        storefrontAddress?: { addressLines?: string[]; postalCode?: string };
+      }[];
+    };
+    for (const l of locations)
+      out.push({
+        name: l.name,
+        title: l.title,
+        address: [...(l.storefrontAddress?.addressLines ?? []), l.storefrontAddress?.postalCode]
+          .filter(Boolean)
+          .join(", "),
+      });
+  }
+  return out;
+}
+
+/** Sends the saved weekly + special hours to Google. Records the result for the admin page. */
+export async function syncHoursToGoogle(env: Env, by: string): Promise<SyncResult | null> {
+  if (!configured(env)) return null;
+  const conn = await env.SETTINGS.get<Connection>(KV_GOOGLE, "json");
+  if (!conn?.location) return null;
+  const stored = await env.SETTINGS.get<StoredSettings>(SETTINGS_KEY, "json");
+  const data = (stored?.data ?? {}) as { hours?: DayHours[]; seasonalHours?: SeasonalHours[] };
+  const hours = data.hours ?? (site.hours as DayHours[]);
+  const seasonal = stored?.data ? (data.seasonalHours ?? []) : []; // never push the built-in examples
+  let result: SyncResult;
+  try {
+    const token = await accessToken(env, conn);
+    const res = await fetch(`${INFO}/${conn.location.name}?updateMask=regularHours,specialHours`, {
+      method: "PATCH",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        regularHours: toRegularHours(hours),
+        specialHours: toSpecialHours(seasonal, londonToday()),
+      }),
+    });
+    result = res.ok
+      ? { ok: true, at: new Date().toISOString(), by }
+      : { ok: false, at: new Date().toISOString(), by, error: await googleError(res) };
+  } catch (e) {
+    result = { ok: false, at: new Date().toISOString(), by, error: (e as Error).message };
+  }
+  await env.SETTINGS.put(KV_GOOGLE_SYNC, JSON.stringify(result));
+  return result;
+}
+
+const admin =
+  (fn: (ctx: { request: Request; env: Env; email: string }) => Promise<Response>): Handler =>
+  async ({ request, env }) => {
+    const auth = await requireAdmin(request, env);
+    if (!auth.ok) return json({ error: auth.error }, auth.status);
+    if (request.method !== "GET" && !sameOrigin(request)) return json({ error: "Forbidden" }, 403);
+    return fn({ request, env, email: auth.email });
+  };
+
+/** Status for the admin card. */
+export const status = admin(async ({ env }) => {
+  const conn = await env.SETTINGS.get<Connection>(KV_GOOGLE, "json");
+  const last = await env.SETTINGS.get<SyncResult>(KV_GOOGLE_SYNC, "json");
+  return json({
+    configured: configured(env),
+    connected: !!conn,
+    connectedBy: conn?.connectedBy ?? null,
+    location: conn?.location ?? null,
+    choices: conn?.location ? [] : (conn?.choices ?? []),
+    lastSync: last,
+  });
+});
+
+/** Starts Google sign-in (full-page navigation from the admin). */
+export const connect = admin(async ({ request, env }) => {
+  if (!configured(env)) return backToAdmin(request, "not-configured");
+  const state = crypto.randomUUID();
+  await env.SETTINGS.put(kvState(state), "1", { expirationTtl: 600 });
+  const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+  url.search = new URLSearchParams({
+    client_id: env.GOOGLE_CLIENT_ID!,
+    redirect_uri: redirectUri(request),
+    response_type: "code",
+    scope: GOOGLE_SCOPE,
+    access_type: "offline",
+    prompt: "consent",
+    include_granted_scopes: "true",
+    state,
+  }).toString();
+  return Response.redirect(url.toString(), 302);
+});
+
+/** Google sends the admin back here after sign-in. */
+export const callback = admin(async ({ request, env, email }) => {
+  const u = new URL(request.url);
+  const state = u.searchParams.get("state") || "";
+  const code = u.searchParams.get("code");
+  if (!state || !(await env.SETTINGS.get(kvState(state)))) return backToAdmin(request, "expired");
+  await env.SETTINGS.delete(kvState(state));
+  if (!code) return backToAdmin(request, "cancelled");
+
+  const res = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    body: new URLSearchParams({
+      code,
+      client_id: env.GOOGLE_CLIENT_ID!,
+      client_secret: env.GOOGLE_CLIENT_SECRET!,
+      redirect_uri: redirectUri(request),
+      grant_type: "authorization_code",
+    }),
+  });
+  if (!res.ok) return backToAdmin(request, "error");
+  const tok = (await res.json()) as { access_token: string; refresh_token?: string };
+  if (!tok.refresh_token) return backToAdmin(request, "no-refresh");
+
+  let locations: Location[] = [];
+  try {
+    locations = await listLocations(tok.access_token);
+  } catch {
+    // saved below; the admin card shows "no locations" so they can retry
+  }
+  const conn: Connection = {
+    token: await encryptToken(tok.refresh_token, env.GOOGLE_CLIENT_SECRET!),
+    connectedBy: email,
+    connectedAt: new Date().toISOString(),
+    ...(locations.length === 1 ? { location: locations[0] } : { choices: locations }),
+  };
+  await env.SETTINGS.put(KV_GOOGLE, JSON.stringify(conn));
+  return backToAdmin(request, locations.length === 1 ? "connected" : locations.length ? "choose" : "no-locations");
+});
+
+/** Picks which Business Profile to update when the Google account has several. */
+export const chooseLocation = admin(async ({ request, env }) => {
+  const conn = await env.SETTINGS.get<Connection>(KV_GOOGLE, "json");
+  if (!conn) return json({ error: "Not connected" }, 409);
+  const body = (await request.json().catch(() => ({}))) as { name?: string };
+  const pick = conn.choices?.find((c) => c.name === body.name);
+  if (!pick) return json({ error: "Unknown location" }, 422);
+  await env.SETTINGS.put(KV_GOOGLE, JSON.stringify({ ...conn, location: pick, choices: undefined }));
+  return json({ ok: true, location: pick });
+});
+
+/** Sends the current hours to Google now. */
+export const syncNow = admin(async ({ env, email }) => {
+  const r = await syncHoursToGoogle(env, email);
+  if (!r) return json({ error: "Google Business Profile is not connected" }, 409);
+  return json(r, r.ok ? 200 : 502);
+});
+
+/** Disconnects and revokes Google access. */
+export const disconnect = admin(async ({ env }) => {
+  const conn = await env.SETTINGS.get<Connection>(KV_GOOGLE, "json");
+  if (conn && configured(env)) {
+    try {
+      const refresh = await decryptToken(conn.token, env.GOOGLE_CLIENT_SECRET!);
+      await fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(refresh)}`, { method: "POST" });
+    } catch {
+      // still remove locally
+    }
+  }
+  await env.SETTINGS.delete(KV_GOOGLE);
+  await env.SETTINGS.delete(KV_GOOGLE_SYNC);
+  return json({ ok: true });
+});

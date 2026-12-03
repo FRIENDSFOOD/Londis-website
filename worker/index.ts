@@ -10,6 +10,7 @@ import * as adminSettings from "./api/admin/settings";
 import * as contact from "./api/contact";
 import * as careers from "./api/careers";
 import * as adminCareers from "./api/admin/careers";
+import * as google from "./api/admin/google";
 import { RETENTION_DAYS } from "./lib/careers";
 import { json, type Env, type Handler } from "./lib/env";
 
@@ -31,6 +32,12 @@ const routes: [string, Route][] = [
   ],
   ["/api/admin/candidates/:id/cv", { GET: adminCareers.downloadCv }],
   ["/api/admin/vacancies", { GET: adminCareers.adminVacancies, POST: adminCareers.createVacancy }],
+  ["/api/admin/google/status", { GET: google.status }],
+  ["/api/admin/google/connect", { GET: google.connect }],
+  ["/api/admin/google/callback", { GET: google.callback }],
+  ["/api/admin/google/location", { POST: google.chooseLocation }],
+  ["/api/admin/google/sync", { POST: google.syncNow }],
+  ["/api/admin/google/disconnect", { POST: google.disconnect }],
   ["/api/admin/vacancies/:id", { PUT: adminCareers.updateVacancy, DELETE: adminCareers.deleteVacancy }],
 ];
 

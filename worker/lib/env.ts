@@ -26,6 +26,9 @@ export interface Env {
   APPLICANT_EMAIL?: SendEmail;
   /** Cloudflare Turnstile secret (Worker secret) for spam protection on the careers forms. */
   TURNSTILE_SECRET?: string;
+  /** Google OAuth client for Business Profile sync (client id = var, secret = Worker secret). */
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
 }
 
 export const SETTINGS_KEY = "settings";

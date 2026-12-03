@@ -4,6 +4,7 @@ import Candidates from "./admin/Candidates";
 import Roles from "./admin/Roles";
 import Overview, { type Section } from "./admin/Overview";
 import Security from "./admin/Security";
+import GoogleSync, { useGoogleStatus } from "./admin/GoogleSync";
 import { toast } from "sonner";
 import {
   ArrowDown,
@@ -334,6 +335,7 @@ function validate(s: Settings): string | null {
 
 function Editor({ email }: { email: string }) {
   const { reload } = useSettings();
+  const google = useGoogleStatus();
   const [s, setS] = useState<Settings | null>(null);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -367,22 +369,37 @@ function Editor({ email }: { email: string }) {
     if (!checked.ok) return toast.error(checked.error);
     setSaving(true);
     try {
-      const { status: code, body } = await api<{ error?: string; updatedAt?: string; updatedBy?: string }>(
-        "/settings",
-        { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(checked.value) },
-      );
+      const { status: code, body } = await api<{
+        error?: string;
+        updatedAt?: string;
+        updatedBy?: string;
+        google?: { ok: boolean; error?: string } | null;
+      }>("/settings", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(checked.value),
+      });
       if (code !== 200) throw new Error(body?.error || "Save failed");
       await reload();
       setDirty(false);
       setLastSaved({ at: body?.updatedAt ?? null, by: body?.updatedBy ?? null });
-      toast.success("Saved — the website updates within a minute.", {
-        description: "If you changed opening hours, update them on Google too.",
-        duration: 12000,
-        action: {
-          label: "Open Google",
-          onClick: () => window.open("https://business.google.com/locations", "_blank", "noopener,noreferrer"),
-        },
-      });
+      const g = body?.google;
+      if (g?.ok) toast.success("Saved — website and Google updated.");
+      else if (g)
+        toast.warning("Saved on the website, but Google didn't update.", {
+          description: g.error,
+          duration: 15000,
+        });
+      else
+        toast.success("Saved — the website updates within a minute.", {
+          description: "If you changed opening hours, update them on Google too.",
+          duration: 12000,
+          action: {
+            label: "Open Google",
+            onClick: () => window.open("https://business.google.com/locations", "_blank", "noopener,noreferrer"),
+          },
+        });
+      google.reload();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Save failed");
     } finally {
@@ -423,6 +440,8 @@ function Editor({ email }: { email: string }) {
           )}
         </p>
       </div>
+
+      <GoogleSync status={google.status} reload={google.reload} />
 
       {/* WEEKLY HOURS */}
       <Section
