@@ -2,6 +2,7 @@ import { Heart, Star, Users } from "lucide-react";
 import Reveal from "@/components/Reveal";
 import OpeningHours from "@/components/OpeningHours";
 import { site } from "@/config/site";
+import GoogleReviews from "./GoogleReviews";
 
 export default function About() {
   return (
@@ -70,6 +71,7 @@ export default function About() {
           <OpeningHours />
         </Reveal>
       </div>
+      <GoogleReviews />
     </section>
   );
 }

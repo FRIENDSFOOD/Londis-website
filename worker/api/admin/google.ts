@@ -2,6 +2,7 @@ import { site, type DayHours, type SeasonalHours } from "../../../src/config/sit
 import { requireAdmin } from "../../lib/access";
 import { json, sameOrigin, SETTINGS_KEY, type Env, type Handler, type StoredSettings } from "../../lib/env";
 import {
+  KV_GOOGLE_REVIEWS,
   decryptToken,
   encryptToken,
   GOOGLE_SCOPE,
@@ -15,8 +16,8 @@ import {
 
 /** Admin: connect the shop's Google Business Profile and push opening hours to it. */
 
-type Location = { name: string; title: string; address?: string };
-type Connection = {
+export type Location = { name: string; title: string; address?: string; account?: string };
+export type Connection = {
   token: string; // encrypted refresh token
   connectedBy: string;
   connectedAt: string;
@@ -25,7 +26,7 @@ type Connection = {
 };
 export type SyncResult = { ok: boolean; at: string; error?: string; by?: string };
 
-const ACCOUNTS = "https://mybusinessaccountmanagement.googleapis.com/v1/accounts";
+export const ACCOUNTS = "https://mybusinessaccountmanagement.googleapis.com/v1/accounts";
 const INFO = "https://mybusinessbusinessinformation.googleapis.com/v1";
 
 const configured = (env: Env) => !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
@@ -43,7 +44,7 @@ async function googleError(res: Response) {
   }
 }
 
-async function accessToken(env: Env, conn: Connection) {
+export async function accessToken(env: Env, conn: Connection) {
   const refresh = await decryptToken(conn.token, env.GOOGLE_CLIENT_SECRET!);
   const res = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
@@ -78,6 +79,7 @@ async function listLocations(token: string): Promise<Location[]> {
     };
     for (const l of locations)
       out.push({
+        account: a.name,
         name: l.name,
         title: l.title,
         address: [...(l.storefrontAddress?.addressLines ?? []), l.storefrontAddress?.postalCode]
@@ -196,6 +198,7 @@ export const callback = admin(async ({ request, env, email }) => {
     ...(locations.length === 1 ? { location: locations[0] } : { choices: locations }),
   };
   await env.SETTINGS.put(KV_GOOGLE, JSON.stringify(conn));
+  await env.SETTINGS.delete(KV_GOOGLE_REVIEWS);
   return backToAdmin(request, locations.length === 1 ? "connected" : locations.length ? "choose" : "no-locations");
 });
 
@@ -207,6 +210,7 @@ export const chooseLocation = admin(async ({ request, env }) => {
   const pick = conn.choices?.find((c) => c.name === body.name);
   if (!pick) return json({ error: "Unknown location" }, 422);
   await env.SETTINGS.put(KV_GOOGLE, JSON.stringify({ ...conn, location: pick, choices: undefined }));
+  await env.SETTINGS.delete(KV_GOOGLE_REVIEWS);
   return json({ ok: true, location: pick });
 });
 
@@ -230,5 +234,6 @@ export const disconnect = admin(async ({ env }) => {
   }
   await env.SETTINGS.delete(KV_GOOGLE);
   await env.SETTINGS.delete(KV_GOOGLE_SYNC);
+  await env.SETTINGS.delete(KV_GOOGLE_REVIEWS);
   return json({ ok: true });
 });

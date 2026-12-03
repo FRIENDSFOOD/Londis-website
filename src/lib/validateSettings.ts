@@ -9,6 +9,7 @@ export type SettingsPayload = {
   hours: DayHours[];
   seasonalHours: SeasonalHours[];
   services: Service[];
+  showGoogleReviews: boolean;
 };
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -107,5 +108,8 @@ export function validateSettings(input: unknown): ValidationResult {
     services.push(svc);
   }
 
-  return { ok: true, value: { hours, seasonalHours, services } };
+  const sg = input.showGoogleReviews;
+  if (sg !== undefined && typeof sg !== "boolean") return { ok: false, error: "Invalid Google reviews setting" };
+
+  return { ok: true, value: { hours, seasonalHours, services, showGoogleReviews: sg === true } };
 }

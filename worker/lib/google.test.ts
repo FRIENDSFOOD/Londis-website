@@ -57,3 +57,45 @@ describe("Google hours mapping", () => {
     await expect(decryptToken(blob, "other")).rejects.toThrow();
   });
 });
+
+import { shortName, toPublicReviews } from "./google";
+
+describe("Google reviews for the website", () => {
+  it("shortens names and keeps the latest reviews with text, any rating", () => {
+    expect(shortName("Jane Mary Smith")).toBe("Jane S.");
+    expect(shortName("Cher")).toBe("Cher");
+    const r = toPublicReviews({
+      averageRating: 3.04,
+      totalReviewCount: 20,
+      reviews: [
+        {
+          reviewer: { displayName: "Ann Lee" },
+          starRating: "FIVE",
+          comment: "Great shop",
+          createTime: "2026-11-01T10:00:00Z",
+        },
+        { reviewer: { displayName: "Bob" }, starRating: "TWO", comment: "", createTime: "2026-10-01T10:00:00Z" },
+        {
+          reviewer: { displayName: "Cal Doe" },
+          starRating: "TWO",
+          comment: "Slow tills",
+          createTime: "2026-09-01T10:00:00Z",
+        },
+        {
+          reviewer: { isAnonymous: true },
+          starRating: "FOUR",
+          comment: "Nice (Translated by Google) x",
+          createTime: "2026-08-01T10:00:00Z",
+        },
+        { reviewer: { displayName: "Dee" }, starRating: "FIVE", comment: "Extra", createTime: "2026-07-01T10:00:00Z" },
+      ],
+    });
+    expect(r.rating).toBe(3);
+    expect(r.count).toBe(20);
+    expect(r.reviews.map((x) => [x.author, x.stars, x.text])).toEqual([
+      ["Ann L.", 5, "Great shop"],
+      ["Cal D.", 2, "Slow tills"],
+      ["Google user", 4, "Nice"],
+    ]);
+  });
+});

@@ -8,6 +8,7 @@ import * as publicSettings from "./api/settings";
 import * as adminMe from "./api/admin/me";
 import * as adminSettings from "./api/admin/settings";
 import * as contact from "./api/contact";
+import * as reviews from "./api/reviews";
 import * as careers from "./api/careers";
 import * as adminCareers from "./api/admin/careers";
 import * as google from "./api/admin/google";
@@ -21,6 +22,7 @@ type Route = Partial<Record<Method, Handler>>;
 const routes: [string, Route][] = [
   ["/api/settings", { GET: publicSettings.onRequestGet }],
   ["/api/contact", { POST: contact.onRequestPost }],
+  ["/api/google-reviews", { GET: reviews.onRequestGet }],
   ["/api/careers/vacancies", { GET: careers.listVacancies }],
   ["/api/careers/apply", { POST: careers.apply }],
   ["/api/admin/me", { GET: adminMe.onRequestGet }],

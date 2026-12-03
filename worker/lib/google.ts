@@ -7,6 +7,7 @@ import type { DayHours, SeasonalHours } from "../../src/config/site";
 export const GOOGLE_SCOPE = "https://www.googleapis.com/auth/business.manage";
 export const KV_GOOGLE = "google:connection";
 export const KV_GOOGLE_SYNC = "google:lastSync";
+export const KV_GOOGLE_REVIEWS = "google:reviews";
 export const kvState = (s: string) => `google:state:${s}`;
 
 const DAY_ENUM: Record<string, string> = {
@@ -108,4 +109,48 @@ export async function decryptToken(blob: string, secret: string) {
   const [iv, ct] = blob.split(".");
   const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(iv) }, await keyFor(secret), unb64(ct));
   return new TextDecoder().decode(pt);
+}
+
+const STARS: Record<string, number> = { ONE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5 };
+
+export type PublicReview = { author: string; stars: number; text: string; date: string };
+
+/** "Jane Smith" → "Jane S." (keeps reviewers' surnames off our site). */
+export const shortName = (n: string) => {
+  const parts = n.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "Google user";
+  return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0].toUpperCase()}.` : parts[0];
+};
+
+/** Google v4 reviews response → what the website shows (latest reviews with text, any rating). */
+export function toPublicReviews(
+  body: {
+    averageRating?: number;
+    totalReviewCount?: number;
+    reviews?: {
+      reviewer?: { displayName?: string; isAnonymous?: boolean };
+      starRating?: string;
+      comment?: string;
+      createTime?: string;
+    }[];
+  },
+  max = 3,
+) {
+  const reviews: PublicReview[] = [];
+  for (const r of body.reviews ?? []) {
+    const text = (r.comment ?? "").split("(Translated by Google)")[0].trim();
+    if (!text || !r.starRating || !STARS[r.starRating]) continue;
+    reviews.push({
+      author: r.reviewer?.isAnonymous ? "Google user" : shortName(r.reviewer?.displayName ?? ""),
+      stars: STARS[r.starRating],
+      text: text.length > 400 ? `${text.slice(0, 397)}…` : text,
+      date: (r.createTime ?? "").slice(0, 10),
+    });
+    if (reviews.length >= max) break;
+  }
+  return {
+    rating: typeof body.averageRating === "number" ? Math.round(body.averageRating * 10) / 10 : null,
+    count: body.totalReviewCount ?? 0,
+    reviews,
+  };
 }

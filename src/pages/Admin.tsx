@@ -625,6 +625,37 @@ function Editor({ email }: { email: string }) {
         </div>
       </Section>
 
+      {/* WEBSITE OPTIONS */}
+      <Section
+        title="Google reviews on the website"
+        hint="Shows your Google star rating and the latest reviews on the home page. Needs Google Search & Maps connected above."
+      >
+        <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl bg-gray-50 px-4 py-3">
+          <span>
+            <span className="block font-semibold">Show Google reviews</span>
+            <span className="text-sm text-ink/60">
+              {s.showGoogleReviews ? "Visible on the home page" : "Hidden — only the “Leave us a review” buttons show"}
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            className="peer sr-only"
+            checked={s.showGoogleReviews}
+            onChange={(e) =>
+              update((d) => {
+                d.showGoogleReviews = e.target.checked;
+                return d;
+              })
+            }
+          />
+          <span
+            aria-hidden
+            className="relative h-7 w-12 shrink-0 rounded-full bg-gray-300 transition after:absolute after:left-1 after:top-1 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:bg-brand peer-checked:after:translate-x-5 peer-focus-visible:ring-4 peer-focus-visible:ring-brand/20"
+          />
+        </label>
+      </Section>
+
       {/* SERVICES */}
       <Section
         title="In-store services"

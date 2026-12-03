@@ -40,6 +40,7 @@ const env = (over: Record<string, unknown> = {}) => {
       get: async (k: string, t?: string) =>
         store.has(k) ? (t === "json" ? JSON.parse(store.get(k)!) : store.get(k)) : null,
       put: async (k: string, v: string) => void store.set(k, v),
+      delete: async (k: string) => void store.delete(k),
     },
     _store: store,
     ...over,

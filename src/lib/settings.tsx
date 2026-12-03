@@ -5,12 +5,15 @@ export type Settings = {
   hours: DayHours[];
   seasonalHours: SeasonalHours[];
   services: Service[];
+  /** Show Google rating and latest reviews on the home page. */
+  showGoogleReviews: boolean;
 };
 
 export const defaultSettings: Settings = {
   hours: site.hours,
   seasonalHours: site.seasonalHours,
   services: site.services,
+  showGoogleReviews: false,
 };
 
 /** Merge saved data over defaults so a partial/empty row never breaks the site. */
@@ -19,6 +22,7 @@ export function mergeSettings(data: Partial<Settings> | null | undefined): Setti
     hours: Array.isArray(data?.hours) && data!.hours.length === 7 ? data!.hours : defaultSettings.hours,
     seasonalHours: Array.isArray(data?.seasonalHours) ? data!.seasonalHours : defaultSettings.seasonalHours,
     services: Array.isArray(data?.services) ? data!.services : defaultSettings.services,
+    showGoogleReviews: data?.showGoogleReviews === true,
   };
 }
 
