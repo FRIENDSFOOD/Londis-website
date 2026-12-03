@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Mail, MapPin, MessageCircle, Phone, ShieldCheck } from "lucide-react";
 import Logo from "./Logo";
 import SocialIcons from "./SocialIcons";
+import HygieneRating from "./HygieneRating";
 import { fmtRange, todayName } from "@/lib/hours";
 import { useSettings } from "@/lib/settings";
 import { site, whatsappChatHref, emailHref } from "@/config/site";
@@ -21,6 +22,7 @@ export default function Footer() {
             essentials, seven days a week.
           </p>
           <SocialIcons className="mt-6" />
+          <HygieneRating compact className="mt-6 rounded-xl bg-white p-2" />
         </div>
 
         <div>

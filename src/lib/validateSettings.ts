@@ -10,6 +10,8 @@ export type SettingsPayload = {
   seasonalHours: SeasonalHours[];
   services: Service[];
   showGoogleReviews: boolean;
+  showHygieneRating: boolean;
+  fsaId: string;
 };
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -111,5 +113,13 @@ export function validateSettings(input: unknown): ValidationResult {
   const sg = input.showGoogleReviews;
   if (sg !== undefined && typeof sg !== "boolean") return { ok: false, error: "Invalid Google reviews setting" };
 
-  return { ok: true, value: { hours, seasonalHours, services, showGoogleReviews: sg === true } };
+  const sh = input.showHygieneRating;
+  if (sh !== undefined && typeof sh !== "boolean") return { ok: false, error: "Invalid hygiene rating setting" };
+  const fsaId = input.fsaId === undefined ? "" : String(input.fsaId).trim();
+  if (fsaId && !/^\d{1,10}$/.test(fsaId)) return { ok: false, error: "FSA business ID must be a number" };
+
+  return {
+    ok: true,
+    value: { hours, seasonalHours, services, showGoogleReviews: sg === true, showHygieneRating: sh !== false, fsaId },
+  };
 }

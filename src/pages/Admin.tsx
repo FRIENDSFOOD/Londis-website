@@ -674,6 +674,56 @@ function Editor({ email }: { email: string }) {
         </label>
       </Section>
 
+      {/* FOOD HYGIENE RATING */}
+      <Section
+        title="Food hygiene rating"
+        hint="Shows your official Food Standards Agency badge on the website. It updates by itself after each inspection."
+      >
+        <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl bg-gray-50 px-4 py-3">
+          <span>
+            <span className="block font-semibold">Show food hygiene rating</span>
+            <span className="text-sm text-ink/60">
+              {s.showHygieneRating ? "Visible on the home page and footer" : "Hidden from the website"}
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            className="peer sr-only"
+            checked={s.showHygieneRating}
+            onChange={(e) =>
+              update((d) => {
+                d.showHygieneRating = e.target.checked;
+                return d;
+              })
+            }
+          />
+          <span
+            aria-hidden
+            className="relative h-7 w-12 shrink-0 rounded-full bg-gray-300 transition after:absolute after:left-1 after:top-1 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:bg-brand peer-checked:after:translate-x-5 peer-focus-visible:ring-4 peer-focus-visible:ring-brand/20"
+          />
+        </label>
+        <label className="mt-4 block">
+          <span className="text-sm font-semibold">FSA business ID (optional)</span>
+          <input
+            className="input mt-1"
+            inputMode="numeric"
+            placeholder="Found automatically from LE3 5AU"
+            value={s.fsaId}
+            onChange={(e) =>
+              update((d) => {
+                d.fsaId = e.target.value.replace(/\D/g, "");
+                return d;
+              })
+            }
+          />
+          <span className="mt-1 block text-xs text-ink/60">
+            Only needed if the wrong shop shows. It's the number at the end of your page link on
+            ratings.food.gov.uk/business/…
+          </span>
+        </label>
+      </Section>
+
       {/* SERVICES */}
       <Section
         title="In-store services"

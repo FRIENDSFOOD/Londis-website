@@ -7,6 +7,10 @@ export type Settings = {
   services: Service[];
   /** Show Google rating and latest reviews on the home page. */
   showGoogleReviews: boolean;
+  /** Show the official FSA food hygiene rating badge. */
+  showHygieneRating: boolean;
+  /** FSA business ID (blank = find it automatically by postcode). */
+  fsaId: string;
 };
 
 export const defaultSettings: Settings = {
@@ -14,6 +18,8 @@ export const defaultSettings: Settings = {
   seasonalHours: site.seasonalHours,
   services: site.services,
   showGoogleReviews: false,
+  showHygieneRating: true,
+  fsaId: "",
 };
 
 /** Merge saved data over defaults so a partial/empty row never breaks the site. */
@@ -23,6 +29,8 @@ export function mergeSettings(data: Partial<Settings> | null | undefined): Setti
     seasonalHours: Array.isArray(data?.seasonalHours) ? data!.seasonalHours : defaultSettings.seasonalHours,
     services: Array.isArray(data?.services) ? data!.services : defaultSettings.services,
     showGoogleReviews: data?.showGoogleReviews === true,
+    showHygieneRating: data?.showHygieneRating !== false,
+    fsaId: typeof data?.fsaId === "string" ? data.fsaId : "",
   };
 }
 

@@ -3,6 +3,7 @@ import { requireAdmin } from "../../lib/access";
 import { json, SETTINGS_KEY, type Handler, type StoredSettings } from "../../lib/env";
 import { syncHoursToGoogle } from "./google";
 import { KV_GOOGLE_REVIEWS } from "../../lib/google";
+import { KV_HYGIENE } from "../../lib/hygiene";
 
 const MAX_BODY = 64 * 1024;
 
@@ -40,6 +41,7 @@ export const onRequestPut: Handler = async ({ request, env }) => {
   const stored: StoredSettings = { data: result.value, updatedAt: new Date().toISOString(), updatedBy: auth.email };
   await env.SETTINGS.put(SETTINGS_KEY, JSON.stringify(stored));
   await env.SETTINGS.delete(KV_GOOGLE_REVIEWS); // show/hide reviews straight away
+  await env.SETTINGS.delete(KV_HYGIENE);
   // Also update Google Business Profile when it is connected (never blocks the save)
   const google = await syncHoursToGoogle(env, auth.email).catch(() => null);
   return json({ ...stored, google });

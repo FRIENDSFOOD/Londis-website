@@ -9,6 +9,7 @@ import * as adminMe from "./api/admin/me";
 import * as adminSettings from "./api/admin/settings";
 import * as contact from "./api/contact";
 import * as reviews from "./api/reviews";
+import * as hygiene from "./api/hygiene";
 import * as careers from "./api/careers";
 import * as adminCareers from "./api/admin/careers";
 import * as google from "./api/admin/google";
@@ -23,6 +24,7 @@ const routes: [string, Route][] = [
   ["/api/settings", { GET: publicSettings.onRequestGet }],
   ["/api/contact", { POST: contact.onRequestPost }],
   ["/api/google-reviews", { GET: reviews.onRequestGet }],
+  ["/api/hygiene-rating", { GET: hygiene.onRequestGet }],
   ["/api/careers/vacancies", { GET: careers.listVacancies }],
   ["/api/careers/apply", { POST: careers.apply }],
   ["/api/admin/me", { GET: adminMe.onRequestGet }],
