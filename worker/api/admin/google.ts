@@ -23,6 +23,7 @@ export type Connection = {
   connectedAt: string;
   location?: Location;
   choices?: Location[];
+  lookupError?: string; // why no Business Profile was found (shown in the admin)
 };
 export type SyncResult = { ok: boolean; at: string; error?: string; by?: string };
 
@@ -64,12 +65,20 @@ async function listLocations(token: string): Promise<Location[]> {
   const acc = await fetch(ACCOUNTS, { headers: h });
   if (!acc.ok) throw new Error(`Couldn't read Google accounts (${await googleError(acc)})`);
   const { accounts = [] } = (await acc.json()) as { accounts?: { name: string }[] };
+  if (!accounts.length)
+    throw new Error(
+      "This Google account doesn't manage any Business Profile. Sign in with the account that owns or manages the shop on Google.",
+    );
   const out: Location[] = [];
+  const errors: string[] = [];
   for (const a of accounts.slice(0, 20)) {
     const r = await fetch(`${INFO}/${a.name}/locations?readMask=name,title,storefrontAddress&pageSize=100`, {
       headers: h,
     });
-    if (!r.ok) continue;
+    if (!r.ok) {
+      errors.push(`Couldn't read locations (${await googleError(r)})`);
+      continue;
+    }
     const { locations = [] } = (await r.json()) as {
       locations?: {
         name: string;
@@ -87,7 +96,31 @@ async function listLocations(token: string): Promise<Location[]> {
           .join(", "),
       });
   }
+  if (!out.length && errors.length) throw new Error(errors[0]);
   return out;
+}
+
+/** Looks up the Business Profiles again and saves the result (+ first sync when there's exactly one). */
+async function findLocations(env: Env, conn: Connection, accessTok: string, by: string) {
+  let locations: Location[] = [];
+  let lookupError: string | undefined;
+  try {
+    locations = await listLocations(accessTok);
+    if (!locations.length) lookupError = "No Business Profile found for this Google account.";
+  } catch (e) {
+    lookupError = (e as Error).message;
+  }
+  const next: Connection = {
+    token: conn.token,
+    connectedBy: conn.connectedBy,
+    connectedAt: conn.connectedAt,
+    ...(locations.length === 1 ? { location: locations[0] } : { choices: locations }),
+    ...(lookupError ? { lookupError } : {}),
+  };
+  await env.SETTINGS.put(KV_GOOGLE, JSON.stringify(next));
+  await env.SETTINGS.delete(KV_GOOGLE_REVIEWS);
+  const sync = next.location ? await syncHoursToGoogle(env, by) : null;
+  return { conn: next, sync };
 }
 
 /** Sends the saved weekly + special hours to Google. Records the result for the admin page. */
@@ -139,6 +172,7 @@ export const status = admin(async ({ env }) => {
     connectedBy: conn?.connectedBy ?? null,
     location: conn?.location ?? null,
     choices: conn?.location ? [] : (conn?.choices ?? []),
+    lookupError: conn?.location ? null : (conn?.lookupError ?? null),
     lastSync: last,
   });
 });
@@ -185,33 +219,47 @@ export const callback = admin(async ({ request, env, email }) => {
   const tok = (await res.json()) as { access_token: string; refresh_token?: string };
   if (!tok.refresh_token) return backToAdmin(request, "no-refresh");
 
-  let locations: Location[] = [];
-  try {
-    locations = await listLocations(tok.access_token);
-  } catch {
-    // saved below; the admin card shows "no locations" so they can retry
-  }
-  const conn: Connection = {
+  const base: Connection = {
     token: await encryptToken(tok.refresh_token, env.GOOGLE_CLIENT_SECRET!),
     connectedBy: email,
     connectedAt: new Date().toISOString(),
-    ...(locations.length === 1 ? { location: locations[0] } : { choices: locations }),
   };
-  await env.SETTINGS.put(KV_GOOGLE, JSON.stringify(conn));
-  await env.SETTINGS.delete(KV_GOOGLE_REVIEWS);
-  return backToAdmin(request, locations.length === 1 ? "connected" : locations.length ? "choose" : "no-locations");
+  const { conn } = await findLocations(env, base, tok.access_token, email);
+  return backToAdmin(request, conn.location ? "connected" : conn.choices?.length ? "choose" : "no-locations");
 });
 
 /** Picks which Business Profile to update when the Google account has several. */
-export const chooseLocation = admin(async ({ request, env }) => {
+export const chooseLocation = admin(async ({ request, env, email }) => {
   const conn = await env.SETTINGS.get<Connection>(KV_GOOGLE, "json");
   if (!conn) return json({ error: "Not connected" }, 409);
   const body = (await request.json().catch(() => ({}))) as { name?: string };
   const pick = conn.choices?.find((c) => c.name === body.name);
   if (!pick) return json({ error: "Unknown location" }, 422);
-  await env.SETTINGS.put(KV_GOOGLE, JSON.stringify({ ...conn, location: pick, choices: undefined }));
+  await env.SETTINGS.put(
+    KV_GOOGLE,
+    JSON.stringify({ ...conn, location: pick, choices: undefined, lookupError: undefined }),
+  );
   await env.SETTINGS.delete(KV_GOOGLE_REVIEWS);
-  return json({ ok: true, location: pick });
+  const sync = await syncHoursToGoogle(env, email);
+  return json({ ok: true, location: pick, sync });
+});
+
+/** "Search again": looks up the Business Profile again with the saved Google access. */
+export const refreshLocations = admin(async ({ env, email }) => {
+  const conn = await env.SETTINGS.get<Connection>(KV_GOOGLE, "json");
+  if (!conn) return json({ error: "Not connected" }, 409);
+  let tok: string;
+  try {
+    tok = await accessToken(env, conn);
+  } catch (e) {
+    return json({ error: (e as Error).message }, 502);
+  }
+  const r = await findLocations(env, conn, tok, email);
+  return json({
+    found: r.conn.location ? 1 : (r.conn.choices?.length ?? 0),
+    error: r.conn.lookupError ?? null,
+    sync: r.sync,
+  });
 });
 
 /** Sends the current hours to Google now. */

@@ -40,6 +40,7 @@ const routes: [string, Route][] = [
   ["/api/admin/google/connect", { GET: google.connect }],
   ["/api/admin/google/callback", { GET: google.callback }],
   ["/api/admin/google/location", { POST: google.chooseLocation }],
+  ["/api/admin/google/refresh", { POST: google.refreshLocations }],
   ["/api/admin/google/sync", { POST: google.syncNow }],
   ["/api/admin/google/disconnect", { POST: google.disconnect }],
   ["/api/admin/vacancies/:id", { PUT: adminCareers.updateVacancy, DELETE: adminCareers.deleteVacancy }],

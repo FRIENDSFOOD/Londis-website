@@ -14,6 +14,7 @@ type Status = {
   connectedBy: string | null;
   location: Location | null;
   choices: Location[];
+  lookupError?: string | null;
   lastSync: SyncResult | null;
 };
 
@@ -73,7 +74,26 @@ export default function GoogleSync({ status, reload }: { status: Status | null; 
     setBusy(true);
     try {
       await call("/google/location", { method: "POST", body: JSON.stringify({ name }) });
-      toast.success("Profile selected.");
+      toast.success("Profile selected — hours sent to Google.");
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+      reload();
+    }
+  };
+
+  const searchAgain = async () => {
+    setBusy(true);
+    try {
+      const r = await call<{ found: number; error: string | null; sync: SyncResult | null }>("/google/refresh", {
+        method: "POST",
+        body: "{}",
+      });
+      if (r.sync?.ok) toast.success("Shop found — your hours and seasonal hours were sent to Google.");
+      else if (r.sync && !r.sync.ok) toast.error(`Shop found, but Google refused the hours: ${r.sync.error}`);
+      else if (r.found > 1) toast.success("Found several profiles — choose your shop.");
+      else toast.error(r.error || "Still no Business Profile found.");
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -144,12 +164,23 @@ export default function GoogleSync({ status, reload }: { status: Status | null; 
       {status.connected && !status.location && (
         <div className="space-y-2 border-t bg-gray-50 p-5">
           {status.choices.length === 0 ? (
-            <p className="text-sm text-ink/70">
-              No Business Profile found for that Google account.{" "}
-              <button type="button" onClick={disconnect} className="font-semibold text-brand underline">
-                Disconnect and try another account
-              </button>
-            </p>
+            <div className="space-y-3 text-sm">
+              <p className="flex items-start gap-2 text-red-800">
+                <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>
+                  <strong className="block">Your shop's Google profile wasn't found yet.</strong>
+                  {status.lookupError || "No Business Profile found for that Google account."}
+                </span>
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={searchAgain} disabled={busy} className="btn-primary px-4 py-2 text-sm">
+                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} Search again
+                </button>
+                <button type="button" onClick={disconnect} disabled={busy} className="btn-ghost px-4 py-2 text-sm">
+                  Use another Google account
+                </button>
+              </div>
+            </div>
           ) : (
             status.choices.map((c) => (
               <button
