@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
-import { Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Toaster } from "sonner";
 import Layout from "@/components/Layout";
 import Home from "@/pages/Home";
@@ -27,6 +27,27 @@ function ScrollManager() {
   return null;
 }
 
+const LEGACY: [string, string][] = [
+  ["/index.html", "/"],
+  ["/home", "/"],
+  ["/about", "/#about"],
+  ["/about-us", "/#about"],
+  ["/products", "/#products"],
+  ["/shop", "/#products"],
+  ["/services", "/#services"],
+  ["/delivery", "/#delivery"],
+  ["/hours", "/#about"],
+  ["/opening-hours", "/#about"],
+  ["/jobs", "/careers"],
+  ["/vacancies", "/careers"],
+  ["/career", "/careers"],
+  ["/contact-us", "/contact"],
+  ["/privacy-policy", "/privacy"],
+  ["/cookies", "/privacy#cookies"],
+  ["/cookie-policy", "/privacy#cookies"],
+  ["/admin/*", "/admin"],
+];
+
 export default function App() {
   return (
     <>
@@ -47,6 +68,10 @@ export default function App() {
             <Route path="/careers" element={<Careers />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/privacy" element={<Privacy />} />
+            {/* Old or guessed addresses (previous website, bookmarks, home-screen icons) */}
+            {LEGACY.map(([from, to]) => (
+              <Route key={from} path={from} element={<Navigate to={to} replace />} />
+            ))}
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>

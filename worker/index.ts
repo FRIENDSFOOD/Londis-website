@@ -25,6 +25,16 @@ const routes: [string, Route][] = [
   ["/api/contact", { POST: contact.onRequestPost }],
   ["/api/google-reviews", { GET: reviews.onRequestGet }],
   ["/api/hygiene-rating", { GET: hygiene.onRequestGet }],
+  [
+    "/api/not-found",
+    {
+      POST: async ({ request }) => {
+        const body = (await request.text().catch(() => "")).slice(0, 500);
+        console.warn("404 page shown", body);
+        return new Response(null, { status: 204 });
+      },
+    },
+  ],
   ["/api/careers/vacancies", { GET: careers.listVacancies }],
   ["/api/careers/apply", { POST: careers.apply }],
   ["/api/admin/me", { GET: adminMe.onRequestGet }],

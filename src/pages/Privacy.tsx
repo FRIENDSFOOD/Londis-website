@@ -124,14 +124,14 @@ export default function Privacy() {
             </p>
           </div>
 
-          <div>
+          <div id="cookies" className="scroll-mt-28">
             <h2>Cookies</h2>
             <p>
               Our website does not use advertising, analytics or tracking cookies, and our fonts are hosted on our own
               site. The map is only loaded if you press "Show map"; it is provided by Google Maps, which may then set
-              its own cookies (see Google's privacy policy). Links to WhatsApp and delivery apps take you to those
-              services, which have their own privacy policies. You can block or delete cookies at any time in your
-              browser settings.
+              its own cookies (see Google's privacy policy). Our food hygiene rating badge is an image loaded from the
+              Food Standards Agency's website. Links to WhatsApp and delivery apps take you to those services, which
+              have their own privacy policies. You can block or delete cookies at any time in your browser settings.
             </p>
           </div>
 
