@@ -203,13 +203,13 @@ html:lang(ta) main :is(h3, li .font-display.font-bold) {
   font-size: 14px;
 }
 /* ---------- Slogan: stylish display fonts (self-hosted) ----------
-   English: Playfair Display italic · Tamil: Arima · Sinhala: Abhaya Libre */
+   English: Caveat (same as Londis) · Tamil: Kavivanar (handwritten) · Sinhala: Abhaya Libre */
 @font-face {
   font-family: "Slogan Display";
   font-style: normal;
   font-display: swap;
   font-weight: 600;
-  src: url("./fonts/playfair-display-latin-600-italic.woff2") format("woff2");
+  src: url("./fonts/caveat-latin-600-normal.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122;
 }
 @font-face {
@@ -217,7 +217,7 @@ html:lang(ta) main :is(h3, li .font-display.font-bold) {
   font-style: normal;
   font-display: swap;
   font-weight: 600;
-  src: url("./fonts/arima-tamil-600-normal.woff2") format("woff2");
+  src: url("./fonts/kavivanar-tamil-400-normal.woff2") format("woff2");
   unicode-range: U+0964-0965, U+0B82-0BFA, U+200C-200D, U+20B9, U+25CC;
 }
 @font-face {
@@ -232,22 +232,23 @@ html:lang(ta) main :is(h3, li .font-display.font-bold) {
 :lang(ta) #top .slogan,
 :lang(si) #top .slogan {
   font-family: "Slogan Display", Georgia, serif;
-  font-style: normal; /* the English face is already drawn italic */
+  font-style: normal;
   font-weight: 600;
   letter-spacing: 0.01em;
   line-height: 1.35;
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
 }
 #top .slogan {
-  font-size: 1.6rem;
+  font-size: 2rem;
+  line-height: 1.2;
 }
 @media (min-width: 768px) {
   #top .slogan {
-    font-size: 2.1rem;
+    font-size: 2.6rem;
   }
 }
 :lang(ta) #top .slogan {
-  font-size: 1.45rem;
+  font-size: 1.55rem;
   line-height: 1.5;
 }
 :lang(si) #top .slogan {
@@ -256,7 +257,7 @@ html:lang(ta) main :is(h3, li .font-display.font-bold) {
 }
 @media (min-width: 768px) {
   :lang(ta) #top .slogan {
-    font-size: 1.6rem;
+    font-size: 1.85rem;
   }
   :lang(si) #top .slogan {
     font-size: 2.15rem;
