@@ -81,7 +81,7 @@ export async function bizHit(request: Request, env: Env, biz: BizId): Promise<Re
     salt = crypto.randomUUID();
     await env.SETTINGS.put(`visits:salt:${day}`, salt, { expirationTtl: 2 * 86400 });
   }
-  // The temporary pages.dev address forwards visits; it passes on the visitor's IP (only trusted from a Cloudflare Worker).
+  // The old nrpagro.pages.dev address now 301-redirects; legacy forwarding it passes on the visitor's IP (only trusted from a Cloudflare Worker).
   const ip =
     (request.headers.get("cf-worker") && request.headers.get("x-visitor-ip")) || request.headers.get("cf-connecting-ip") || "";
   const hash = (await sha256(`${salt}|${biz}|${ip}|${ua}`)).slice(0, 32);

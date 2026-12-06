@@ -172,7 +172,7 @@ export const BUSINESSES: Record<BizId, BizInfo> = {
     timeZone: "Asia/Colombo",
     hosts: ["nrp.friendsfood.co.uk"],
     // Temporary address until the Sri Lankan domain is bought (Cloudflare Pages project "nrpagro" shows this site)
-    publicUrl: "https://nrpagro.pages.dev",
+    publicUrl: "https://nrp.friendsfood.co.uk",
     address: {
       lines: ["Nedunkerney Road", "Sannasi Paranthan"],
       postcode: "43075",
