@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode, useMemo } from "react";
 import {
   Apple,
   Clock,
@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import {
   BUSINESSES,
+  applyContent,
   bizOpenStatus,
   telHref,
   upcomingHolidays,
@@ -125,8 +126,8 @@ function Instagram({ className = "" }: { className?: string }) {
 }
 
 export default function WesternSite() {
-  const b = BUSINESSES.western;
-  const [s, setS] = useState<BizSettings>(b.defaults);
+  const [s, setS] = useState<BizSettings>(BUSINESSES.western.defaults);
+  const b = useMemo(() => applyContent("western", s.content), [s.content]);
   const [menu, setMenu] = useState(false);
   const [showMap, setShowMap] = useState(false);
   const [, tick] = useState(0);
@@ -178,7 +179,7 @@ export default function WesternSite() {
   const tel = telHref(s.phone, "GB");
   const wa = `${waHref(s.whatsapp || s.phone, "GB")}?text=${encodeURIComponent("Hi Western Local, ")}`;
   const dirUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(b.mapQuery)}`;
-  const address = "12 Western Road, Leicester, LE3 0GA";
+  const address = [...b.address.lines, b.address.postcode].filter(Boolean).join(", ");
   const hoursLines = summariseHours(s.hours);
   const todayName = new Intl.DateTimeFormat("en-GB", { timeZone: b.timeZone, weekday: "long" }).format(new Date());
   const allDays = s.hours.every((d) => !d.closed);
@@ -334,7 +335,22 @@ export default function WesternSite() {
 
       <main id="top">
         {/* Hero */}
-        <section className="relative overflow-hidden text-white" style={{ background: DARK }}>
+        <section className="relative isolate overflow-hidden text-white" style={{ background: DARK }}>
+          {s.content?.heroImage && (
+            <>
+              <img
+                src={`/api/biz-media?b=western&v=${s.content.heroImage}`}
+                alt=""
+                aria-hidden="true"
+                fetchPriority="high"
+                className="absolute inset-0 -z-10 h-full w-full object-cover"
+              />
+              <div
+                aria-hidden
+                className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(22,24,29,0.92)_0%,rgba(22,24,29,0.75)_45%,rgba(22,24,29,0.35)_100%)]"
+              />
+            </>
+          )}
           <div
             aria-hidden
             className="absolute inset-0"
@@ -360,9 +376,7 @@ export default function WesternSite() {
                 on Western Road
               </h1>
               <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/85 md:text-xl">
-                Serving neighbours, students and families across the West End with groceries, fresh fruit &amp; veg,
-                cold drinks, household essentials and parcels (Amazon, Royal Mail and Relay) — with friendly service
-                right on your doorstep.
+                {b.tagline.en}
               </p>
               <p className="mt-5 inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-sm font-semibold ring-1 ring-white/15">
                 <span className={`h-2.5 w-2.5 rounded-full ${st.open ? "bg-emerald-400" : "bg-red-400"}`} />{" "}

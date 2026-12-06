@@ -1,4 +1,4 @@
-import { BUSINESSES, type BizId, type BizSettings } from "../../src/config/businesses";
+import { BUSINESSES, type BizId, type BizSettings, applyContent } from "../../src/config/businesses";
 import { loadBiz } from "../api/biz";
 import type { Env } from "./env";
 import { londonDay } from "./visits";
@@ -20,7 +20,7 @@ const DAY_URL = (d: string) => `https://schema.org/${d}`;
 
 /** Structured data so Google shows the right name, address, phone and opening hours. */
 export function bizJsonLd(id: BizId, s: BizSettings, origin: string) {
-  const b = BUSINESSES[id];
+  const b = applyContent(id, s.content);
   const tel = s.phone.startsWith("+") ? s.phone : `${b.address.countryCode === "GB" ? "+44" : "+94"} ${s.phone.replace(/^0/, "")}`;
   return {
     "@context": "https://schema.org",
@@ -39,6 +39,7 @@ export function bizJsonLd(id: BizId, s: BizSettings, origin: string) {
       addressCountry: b.address.countryCode,
     },
     hasMap: b.mapsUrl,
+    ...(s.content?.heroImage ? { image: `${origin}/api/biz-media?b=${id}&v=${s.content.heroImage}` } : {}),
     ...(b.socials.length ? { sameAs: b.socials.map((x) => x.url) } : {}),
     openingHoursSpecification: s.hours.flatMap((d) =>
       d.closed

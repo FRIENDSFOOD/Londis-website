@@ -567,6 +567,8 @@ export async function syncBizHoursToGoogle(
   biz: BizId,
   s: { hours: { day: string; closed?: boolean; periods: { open: string; close: string }[] }[]; seasonalHours: SeasonalHours[] },
   by: string,
+  /** New Google profile description to send as well (only when it changed) */
+  description?: string,
 ): Promise<SyncResult | null> {
   if (!configured(env)) return null;
   const conn = await env.SETTINGS.get<Connection>(KV_GOOGLE, "json");
@@ -580,10 +582,15 @@ export async function syncBizHoursToGoogle(
       d.closed ? [] : d.periods.map((p) => ({ day: d.day, open: p.open, close: p.close })),
     );
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: BUSINESSES[biz].timeZone }).format(new Date());
-    const res = await fetch(`${INFO}/${loc.name}?updateMask=regularHours,specialHours`, {
+    const mask = ["regularHours", "specialHours", ...(description ? ["profile.description"] : [])].join(",");
+    const res = await fetch(`${INFO}/${loc.name}?updateMask=${mask}`, {
       method: "PATCH",
       headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-      body: JSON.stringify({ regularHours: toRegularHours(flat), specialHours: toSpecialHours(s.seasonalHours, today) }),
+      body: JSON.stringify({
+        regularHours: toRegularHours(flat),
+        specialHours: toSpecialHours(s.seasonalHours, today),
+        ...(description ? { profile: { description } } : {}),
+      }),
     });
     result = res.ok
       ? { ok: true, at: new Date().toISOString(), by }

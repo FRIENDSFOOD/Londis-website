@@ -37,6 +37,27 @@ export type BizSettings = {
   /** Food Standards Agency badge (UK only) */
   showHygieneRating: boolean;
   fsaId: string;
+  /** Website text, address, social links, hero photo and Google description (all editable in the admin). */
+  content?: BizContent;
+};
+
+/** Everything on the website that isn't hours/products: edited in Admin → Website content. */
+export type BizContent = {
+  tagline: L;
+  about: L;
+  subName: string;
+  featuresTitle: L;
+  features: { icon: string; title: L; text: L }[];
+  steps: { title: L; text: L }[];
+  safety: L;
+  showSafety: boolean;
+  waText: L;
+  address: { lines: string[]; postcode: string };
+  socials: { label: string; url: string }[];
+  /** Version id of an uploaded hero photo ("" = the built-in picture) */
+  heroImage: string;
+  /** Description sent to the Google Business Profile on save ("" = leave Google's as it is) */
+  googleDescription: string;
 };
 
 /** Text in English plus optional Tamil / Sinhala. */
@@ -94,9 +115,9 @@ export const BUSINESSES: Record<BizId, BizInfo> = {
     name: "Western Local",
     legalName: "Western Local (RD Store)",
     tagline: {
-      en: "Your neighbourhood one-stop shop",
-      ta: "உங்கள் அருகிலுள்ள அனைத்தும் கிடைக்கும் கடை",
-      si: "ඔබේ අසල්වැසි සියල්ල ලැබෙන සාප්පුව",
+      en: "Serving neighbours, students and families across the West End with groceries, fresh fruit & veg, cold drinks, household essentials and parcels (Amazon, Royal Mail and Relay) — with friendly service right on your doorstep.",
+      ta: "",
+      si: "",
     },
     about: {
       en: "Everyday supplies for the West End — from food, drinks, fruit and vegetables to stationery, kitchen and bathroom utensils and cleaning products. Whether you're doing your weekly shop or need something for tonight's dinner, pop in and find what you're looking for.",
@@ -312,6 +333,118 @@ export function bizForHost(host: string): BizId | null {
   return null;
 }
 
+/** The content a business starts with (from the fixed details above). */
+export function defaultContent(id: BizId): BizContent {
+  const b = BUSINESSES[id];
+  return {
+    tagline: { ...b.tagline },
+    about: { ...b.about },
+    subName: b.subName ?? "",
+    featuresTitle: { ...b.featuresTitle },
+    features: b.features.map((f) => ({ icon: f.icon, title: { ...f.title }, text: { ...f.text } })),
+    steps: (b.steps ?? []).map((x) => ({ title: { ...x.title }, text: { ...x.text } })),
+    safety: b.safety ? { ...b.safety } : { en: "" },
+    showSafety: !!b.safety,
+    waText: { ...b.waText },
+    address: { lines: [...b.address.lines], postcode: b.address.postcode },
+    socials: b.socials.map((x) => ({ ...x })),
+    heroImage: "",
+    googleDescription: "",
+  };
+}
+
+/** Business details with the admin's content applied (what the website and Google data use). */
+export function applyContent(id: BizId, c: BizContent | undefined): BizInfo {
+  const b = BUSINESSES[id];
+  if (!c) return b;
+  const full = (t: L, d: Record<Lang, string>) => ({ en: t.en || d.en, ta: t.ta || d.ta, si: t.si || d.si });
+  return {
+    ...b,
+    tagline: full(c.tagline, b.tagline),
+    about: full(c.about, b.about),
+    subName: c.subName || undefined,
+    featuresTitle: c.featuresTitle,
+    features: c.features,
+    steps: c.steps.length ? c.steps : undefined,
+    safety: c.showSafety && c.safety.en ? c.safety : undefined,
+    waText: c.waText.en ? c.waText : b.waText,
+    address: { ...b.address, lines: c.address.lines.length ? c.address.lines : b.address.lines, postcode: c.address.postcode },
+    socials: c.socials,
+  };
+}
+
+export const FEATURE_ICONS = ["shield", "tag", "chat", "heart", "clock", "star", "sprout", "package", "apple", "basket"] as const;
+export const SOCIAL_LABELS = ["Facebook", "Instagram", "TikTok", "YouTube", "WhatsApp Channel", "Website"] as const;
+
+function cleanL(v: unknown, max: number): L {
+  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  return {
+    en: str(o.en, max),
+    ...(str(o.ta, max) ? { ta: str(o.ta, max) } : {}),
+    ...(str(o.si, max) ? { si: str(o.si, max) } : {}),
+  };
+}
+
+function validateContent(v: unknown): { ok: true; value: BizContent } | { ok: false; error: string } {
+  const c = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  const arr = (x: unknown) => (Array.isArray(x) ? (x as Record<string, unknown>[]) : []);
+  const tagline = cleanL(c.tagline, 120);
+  if (!tagline.en) return { ok: false, error: "Website content: the tagline needs English text" };
+  const about = cleanL(c.about, 1200);
+  if (!about.en) return { ok: false, error: "Website content: the About text needs English text" };
+  if (arr(c.features).length > 8) return { ok: false, error: "Website content: at most 8 reasons" };
+  const features = [];
+  for (const f of arr(c.features)) {
+    const title = cleanL(f.title, 60);
+    if (!title.en) return { ok: false, error: "Website content: every reason needs an English title" };
+    const icon = str(f.icon, 20);
+    features.push({ icon: (FEATURE_ICONS as readonly string[]).includes(icon) ? icon : "star", title, text: cleanL(f.text, 240) });
+  }
+  if (arr(c.steps).length > 6) return { ok: false, error: "Website content: at most 6 ordering steps" };
+  const steps = [];
+  for (const x of arr(c.steps)) {
+    const title = cleanL(x.title, 80);
+    if (!title.en) return { ok: false, error: "Website content: every ordering step needs an English title" };
+    steps.push({ title, text: cleanL(x.text, 240) });
+  }
+  const addr = (c.address && typeof c.address === "object" ? c.address : {}) as Record<string, unknown>;
+  const lines: string[] = [];
+  for (const l of Array.isArray(addr.lines) ? (addr.lines as unknown[]) : []) {
+    const t = str(l, 80);
+    if (t) lines.push(t);
+  }
+  if (!lines.length || lines.length > 4) return { ok: false, error: "Website content: the address needs 1–4 lines" };
+  if (arr(c.socials).length > 6) return { ok: false, error: "Website content: at most 6 social links" };
+  const socials = [];
+  for (const x of arr(c.socials)) {
+    const url = str(x.url, 300);
+    if (!url) continue;
+    if (!/^https:\/\/[^\s<>"]+$/.test(url)) return { ok: false, error: "Website content: social links must start with https://" };
+    const label = str(x.label, 30);
+    socials.push({ label: (SOCIAL_LABELS as readonly string[]).includes(label) ? label : "Website", url });
+  }
+  const hero = str(c.heroImage, 40);
+  if (hero && !/^[a-z0-9]{6,40}$/.test(hero)) return { ok: false, error: "Website content: unknown hero photo" };
+  return {
+    ok: true,
+    value: {
+      tagline,
+      about,
+      subName: str(c.subName, 60),
+      featuresTitle: cleanL(c.featuresTitle, 80),
+      features,
+      steps,
+      safety: cleanL(c.safety, 400),
+      showSafety: c.showSafety !== false,
+      waText: cleanL(c.waText, 160),
+      address: { lines, postcode: str(addr.postcode, 20) },
+      socials,
+      heroImage: hero,
+      googleDescription: str(c.googleDescription, 750),
+    },
+  };
+}
+
 export const PRODUCT_ICONS = [
   "basket", "apple", "cup", "wine", "spray", "pen", "pill", "package",
   "sprout", "sack", "flask", "bug", "tools", "flower", "star",
@@ -383,6 +516,13 @@ export function validateBizSettings(
   });
   if (!extra.ok) return extra;
 
+  let content: BizContent | undefined;
+  if (b.content !== undefined) {
+    const c = validateContent(b.content);
+    if (!c.ok) return c;
+    content = c.value;
+  }
+
   return {
     ok: true,
     value: {
@@ -398,6 +538,7 @@ export function validateBizSettings(
       noticeSi: str(b.noticeSi, 300),
       hours,
       products,
+      ...(content ? { content } : {}),
     },
   };
 }
@@ -405,7 +546,7 @@ export function validateBizSettings(
 /** Saved values over the defaults (fills in anything missing). */
 export function mergeBiz(id: BizId, saved: Partial<BizSettings> | null | undefined): BizSettings {
   const d = BUSINESSES[id].defaults;
-  if (!saved) return d;
+  if (!saved) return { ...d, content: defaultContent(id) };
   return {
     ...d,
     ...saved,
@@ -415,6 +556,7 @@ export function mergeBiz(id: BizId, saved: Partial<BizSettings> | null | undefin
     services: Array.isArray(saved.services) ? saved.services : d.services,
     showHygieneRating: typeof saved.showHygieneRating === "boolean" ? saved.showHygieneRating : d.showHygieneRating,
     fsaId: typeof saved.fsaId === "string" ? saved.fsaId : d.fsaId,
+    content: saved.content ? { ...defaultContent(id), ...saved.content } : defaultContent(id),
   };
 }
 

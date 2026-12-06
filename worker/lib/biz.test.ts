@@ -96,3 +96,56 @@ describe("businesses", () => {
     expect(await (await get("https://friendsfood.co.uk/")).text()).toBe("londis");
   });
 });
+
+import { applyContent, defaultContent, mergeBiz as mergeBiz2, validateBizSettings as vbs } from "../../src/config/businesses";
+
+describe("website content (admin-editable)", () => {
+  const base = () => ({ ...mergeBiz2("nrp", null) });
+
+  it("defaults round-trip through validation", () => {
+    const r = vbs(base());
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.value.content?.features.length).toBe(4);
+  });
+
+  it("applies edited text, address and hides the safety note", () => {
+    const s = base();
+    s.content!.tagline = { en: "New tagline", ta: "புதிய" };
+    s.content!.address = { lines: ["Main Street"], postcode: "43000" };
+    s.content!.showSafety = false;
+    const r = vbs(s);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const b = applyContent("nrp", r.value.content);
+    expect(b.tagline.en).toBe("New tagline");
+    expect(b.tagline.ta).toBe("புதிய");
+    expect(b.tagline.si).toBe(defaultContent("nrp").tagline.si);
+    expect(b.address.lines).toEqual(["Main Street"]);
+    expect(b.address.countryCode).toBe("LK");
+    expect(b.safety).toBeUndefined();
+  });
+
+  it("rejects non-https social links and odd hero ids", () => {
+    const s = base();
+    s.content!.socials = [{ label: "Facebook", url: "javascript:alert(1)" }];
+    expect(vbs(s).ok).toBe(false);
+    const t = base();
+    t.content!.heroImage = "../../etc";
+    expect(vbs(t).ok).toBe(false);
+  });
+
+  it("needs English for the tagline and caps the Google description", () => {
+    const s = base();
+    s.content!.tagline = { en: "" };
+    expect(vbs(s).ok).toBe(false);
+    const t = base();
+    t.content!.googleDescription = "x".repeat(900);
+    const r = vbs(t);
+    expect(r.ok && r.value.content?.googleDescription.length).toBe(750);
+  });
+
+  it("old saved settings without content still load", () => {
+    const m = mergeBiz2("western", { phone: "0116 000 0000" } as never);
+    expect(m.content?.address.lines[0]).toBe("12 Western Road");
+  });
+});

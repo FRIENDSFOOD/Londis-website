@@ -8,6 +8,7 @@ import Security from "./admin/Security";
 import Visitors from "./admin/Visitors";
 import Reviews from "./admin/Reviews";
 import GooglePosts from "./admin/GooglePosts";
+import BizContentEditor from "./admin/BizContentEditor";
 import GoogleSync, { useGoogleStatus } from "./admin/GoogleSync";
 import BranchPicker from "./admin/BranchPicker";
 import BizOverview from "./admin/BizOverview";
@@ -45,6 +46,7 @@ import {
   Users,
   MoreHorizontal,
   X,
+  FileText,
 } from "lucide-react";
 import { mergeSettings, useSettings, type Settings } from "@/lib/settings";
 import { validateSettings } from "@/lib/validateSettings";
@@ -85,14 +87,15 @@ const BIZ_SECTIONS: SectionDef[] = [
   { key: "visitors", label: "Visitors & Google", short: "Visitors", icon: BarChart3 },
   { key: "reviews", label: "Google posts & reviews", short: "Google", icon: Star },
   { key: "hours", label: "Hours & services", short: "Hours", icon: Clock },
+  { key: "content", label: "Website content", short: "Content", icon: FileText },
   { key: "security", label: "Login & security", short: "Security", icon: ShieldCheck },
 ];
 /** Western Local: everything Londis has, including careers. */
 const BIZ_CAREERS_SECTIONS: SectionDef[] = [
-  ...BIZ_SECTIONS.slice(0, 4),
+  ...BIZ_SECTIONS.slice(0, 5),
   { key: "candidates", label: "Candidates", short: "People", icon: Users },
   { key: "roles", label: "Job roles", short: "Roles", icon: Briefcase },
-  BIZ_SECTIONS[4],
+  BIZ_SECTIONS[5],
 ];
 
 export default function Admin() {
@@ -462,7 +465,7 @@ export default function Admin() {
           )}
 
         <main
-          className={`mx-auto px-4 pb-28 pt-6 md:px-8 md:pt-10 lg:pb-10 ${section === "hours" ? "max-w-4xl" : "max-w-6xl"}`}
+          className={`mx-auto px-4 pb-28 pt-6 md:px-8 md:pt-10 lg:pb-10 ${section === "hours" || section === "content" ? "max-w-4xl" : "max-w-6xl"}`}
         >
           {biz ? (
             <>
@@ -475,6 +478,7 @@ export default function Admin() {
                 </div>
               )}
               {section === "hours" && <BizEditor biz={biz} />}
+              {section === "content" && <BizContentEditor biz={biz} />}
               {section === "candidates" && <Candidates key={biz} openId={openId} />}
               {section === "roles" && <Roles key={biz} />}
               {section === "security" && <Security email={email} />}

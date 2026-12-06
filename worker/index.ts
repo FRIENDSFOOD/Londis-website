@@ -33,6 +33,8 @@ const routes: [string, Route][] = [
   ["/api/settings", { GET: publicSettings.onRequestGet }],
   ["/api/biz-settings", { GET: biz.publicGet }],
   ["/api/admin/biz", { GET: biz.adminGet, PUT: biz.adminPut }],
+  ["/api/biz-media", { GET: biz.mediaGet }],
+  ["/api/admin/biz-media", { PUT: biz.mediaPut }],
   ["/api/contact", { POST: contact.onRequestPost }],
   ["/api/google-reviews", { GET: reviews.onRequestGet }],
   ["/api/hygiene-rating", { GET: hygiene.onRequestGet }],
@@ -125,7 +127,7 @@ export default {
     if (other) {
       if (pathname === "/api/hit") return visits.bizHit(request, env, other);
       if (pathname === "/api/hygiene-rating") return hygiene.bizHygiene(env, other);
-      const shared = ["/api/biz-settings", "/api/careers/vacancies", "/api/careers/apply"];
+      const shared = ["/api/biz-settings", "/api/biz-media", "/api/careers/vacancies", "/api/careers/apply"];
       if (pathname.startsWith("/api/") && !shared.includes(pathname)) return json({ error: "Not found" }, 404, apiHeaders);
       if (!shared.includes(pathname)) return serveBizSite(request, env, other);
     }

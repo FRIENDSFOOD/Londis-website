@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import {
   BUSINESSES,
+  applyContent,
   bizOpenStatus,
   telHref,
   tr,
@@ -82,9 +83,9 @@ function startLang(langs: Lang[]): Lang {
 const productName = (p: BizProduct, lang: Lang) => (lang === "ta" && p.nameTa) || (lang === "si" && p.nameSi) || p.name;
 
 export default function BizSite({ id }: { id: BizId }) {
-  const b = BUSINESSES[id];
-  const [lang, setLang] = useState<Lang>(() => startLang(b.languages));
-  const [s, setS] = useState<BizSettings>(b.defaults);
+  const [s, setS] = useState<BizSettings>(BUSINESSES[id].defaults);
+  const b = useMemo(() => applyContent(id, s.content), [id, s.content]);
+  const [lang, setLang] = useState<Lang>(() => startLang(BUSINESSES[id].languages));
   const [showMap, setShowMap] = useState(false);
   const [, tick] = useState(0);
   const w = WORDS[lang];
@@ -128,6 +129,7 @@ export default function BizSite({ id }: { id: BizId }) {
           fmtTime(status.next.time, lang),
         )}`
       : w.closedNow;
+  const hero = s.content?.heroImage ? `/api/biz-media?b=${id}&v=${s.content.heroImage}` : "";
   const notice = (lang === "ta" && s.noticeTa) || (lang === "si" && s.noticeSi) || s.notice;
   const about = b.about[lang] || b.about.en;
   const tagline = b.tagline[lang] || b.tagline.en;
@@ -205,15 +207,18 @@ export default function BizSite({ id }: { id: BizId }) {
         {fields ? (
           <section className="relative isolate overflow-hidden bg-[var(--d)] text-white" aria-label={b.name}>
             <picture>
-              <source media="(max-width: 767px)" srcSet="/sites/nrp/hero/paddy-768.webp" type="image/webp" />
-              <source
-                media="(min-width: 768px)"
-                srcSet="/sites/nrp/hero/paddy-1280.webp 1280w, /sites/nrp/hero/paddy-1920.webp 1920w"
-                sizes="100vw"
-                type="image/webp"
-              />
+              {!hero && <source media="(max-width: 767px)" srcSet="/sites/nrp/hero/paddy-768.webp" type="image/webp" />}
+              {!hero && (
+                <source
+                  media="(min-width: 768px)"
+                  srcSet="/sites/nrp/hero/paddy-1280.webp 1280w, /sites/nrp/hero/paddy-1920.webp 1920w"
+                  sizes="100vw"
+                  type="image/webp"
+                />
+              )}
               <img
-                src="/sites/nrp/hero/paddy-1920.webp"
+                key={hero || "default"}
+                src={hero || "/sites/nrp/hero/paddy-1920.webp"}
                 alt=""
                 aria-hidden="true"
                 width={1920}
