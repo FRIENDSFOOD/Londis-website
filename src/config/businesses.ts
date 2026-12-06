@@ -168,10 +168,10 @@ export const BUSINESSES: Record<BizId, BizInfo> = {
       ta: "NRP Agro Chemicals (Navaratnam & Sons) என்பது வவுனியா வடக்கு, சன்னாசிபரந்தன் பகுதியில் அமைந்த நம்பகமான விவசாயப் பொருட்கள் விற்பனை நிலையமாகும். தரமான விதைகள், உரங்கள், விவசாய இரசாயனங்கள், பூச்சிக்கொல்லிகள், தெளிப்பான்கள், விவசாய கருவிகள் மற்றும் தோட்டப் பொருட்களை நியாயமான விலையில் வழங்குகிறோம்.",
       si: "NRP Agro Chemicals (Navaratnam & Sons) යනු වව්නියාව උතුරේ සන්නාසිපරන්තන් හි පිහිටි විශ්වාසදායක කෘෂි භාණ්ඩ අලෙවිසැලකි. උසස් තත්ත්වයේ බීජ, පොහොර, කෘෂි රසායන, කෘමිනාශක, ඉසින යන්ත්‍ර, ගොවි උපකරණ සහ ගෙවතු භාණ්ඩ සාධාරණ මිලට සපයයි.",
     },
-    languages: ["en", "ta", "si"],
+    languages: ["ta", "si", "en"],
     timeZone: "Asia/Colombo",
     hosts: ["nrp.friendsfood.co.uk"],
-    // Temporary address until the Sri Lankan domain is bought (Cloudflare Pages project "nrpagro" shows this site)
+    // Until NRP's own domain is bought (nrpagro.pages.dev 301-redirects here)
     publicUrl: "https://nrp.friendsfood.co.uk",
     address: {
       lines: ["Nedunkerney Road", "Sannasi Paranthan"],

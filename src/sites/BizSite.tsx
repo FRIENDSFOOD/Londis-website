@@ -39,7 +39,8 @@ import {
   type Lang,
 } from "@/config/businesses";
 import { fmtTime, WORDS } from "./i18n";
-import { FieldsArt, ShopArt } from "./HeroArt";
+import { ShopArt } from "./HeroArt";
+import { NrpHeroArt, NrpShopArt, ProductArt, StepArt, hasProductArt } from "./NrpArt";
 
 const ICONS: Record<string, typeof Star> = {
   basket: ShoppingBasket,
@@ -74,8 +75,8 @@ function startLang(langs: Lang[]): Lang {
   } catch {
     // ignore
   }
-  const nav = (navigator.language || "").slice(0, 2);
-  return (langs as string[]).includes(nav) ? (nav as Lang) : "en";
+  // English by default; visitors switch to Tamil or Sinhala with the language buttons.
+  return langs.includes("en") ? "en" : langs[0];
 }
 
 const productName = (p: BizProduct, lang: Lang) => (lang === "ta" && p.nameTa) || (lang === "si" && p.nameSi) || p.name;
@@ -135,7 +136,7 @@ export default function BizSite({ id }: { id: BizId }) {
     [b.timeZone],
   );
   const wa = `${waHref(s.whatsapp || s.phone, b.address.countryCode)}?text=${encodeURIComponent(tr(b.waText, lang))}`;
-  const Art = b.heroArt === "fields" ? FieldsArt : ShopArt;
+  const fields = b.heroArt === "fields";
   const dirUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(b.mapQuery)}`;
   const theme = {
     "--p": b.theme.primary,
@@ -158,7 +159,9 @@ export default function BizSite({ id }: { id: BizId }) {
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
           <a href="#top" className="flex min-w-0 items-center gap-2.5">
             <img src={`/sites/${id}/icon.svg`} alt="" className="h-10 w-10 shrink-0 rounded-xl" />
-            <span className="truncate font-display text-lg font-extrabold">{b.name}</span>
+            <span className={`truncate font-display text-lg font-extrabold ${b.languages.length > 1 ? "sr-only sm:not-sr-only" : ""}`}>
+              {b.name}
+            </span>
           </a>
           <div className="flex items-center gap-2">
             {b.languages.length > 1 && (
@@ -198,7 +201,10 @@ export default function BizSite({ id }: { id: BizId }) {
             aria-hidden
             className="absolute inset-0 opacity-[0.08] [background-image:radial-gradient(circle_at_1px_1px,#fff_1px,transparent_0)] [background-size:22px_22px]"
           />
-          <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 md:grid-cols-[1.15fr_1fr] md:py-20">
+          {fields && (
+            <div aria-hidden className="absolute -right-40 -top-40 h-96 w-96 rounded-full bg-[var(--p)]/40 blur-3xl" />
+          )}
+          <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-14 md:grid-cols-[1.1fr_1fr] md:py-24">
             <div>
               <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-sm font-medium">
                 <span className={`h-2.5 w-2.5 rounded-full ${status.open ? "bg-emerald-400" : "bg-red-400"}`} />
@@ -238,7 +244,35 @@ export default function BizSite({ id }: { id: BizId }) {
                 </a>
               </div>
             </div>
-            <Art className="w-full max-w-md justify-self-center drop-shadow-2xl md:max-w-none" />
+            {fields ? (
+              <div className="relative mx-auto w-full max-w-md md:max-w-none">
+                <div aria-hidden className="absolute -inset-6 rounded-[48px] bg-[var(--a)]/20 blur-3xl" />
+                <NrpHeroArt className="relative w-full drop-shadow-2xl" />
+                {(["sprout", "sack", "spray"] as const).map((icon, i) => {
+                  const p = s.products.find((x) => x.icon === icon);
+                  if (!p) return null;
+                  const pos = [
+                    "-left-3 top-6 md:-left-8",
+                    "-right-2 top-1/3 md:-right-6",
+                    "-bottom-5 left-8 md:left-14",
+                  ][i];
+                  return (
+                    <div
+                      key={icon}
+                      aria-hidden
+                      className={`absolute ${pos} flex items-center gap-2 rounded-2xl bg-white py-1.5 pl-1.5 pr-3.5 text-[var(--d)] shadow-[0_12px_30px_-10px_rgba(0,0,0,0.45)] ring-1 ring-black/5`}
+                    >
+                      <span className="grid h-10 w-10 place-items-center rounded-xl bg-[var(--l)]">
+                        <ProductArt icon={icon} className="h-9 w-9" />
+                      </span>
+                      <span className="font-display text-sm font-bold">{productName(p, lang)}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <ShopArt className="w-full max-w-md justify-self-center drop-shadow-2xl md:max-w-none" />
+            )}
           </div>
         </section>
 
@@ -278,10 +312,19 @@ export default function BizSite({ id }: { id: BizId }) {
               const Icon = ICONS[p.icon ?? "star"] ?? Star;
               const local = productName(p, lang);
               return (
-                <li key={i} className="rounded-2xl border border-black/5 bg-[var(--l)] p-5">
-                  <span className="grid h-11 w-11 place-items-center rounded-xl bg-[var(--p)] text-white">
-                    <Icon className="h-5 w-5" />
-                  </span>
+                <li
+                  key={i}
+                  className="group rounded-2xl border border-black/5 bg-[var(--l)] p-5 transition hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-16px_rgba(14,42,25,0.35)]"
+                >
+                  {hasProductArt(p.icon) ? (
+                    <span className="grid h-32 place-items-center rounded-xl bg-white">
+                      <ProductArt icon={p.icon!} className="h-28 w-32 transition group-hover:scale-105" />
+                    </span>
+                  ) : (
+                    <span className="grid h-11 w-11 place-items-center rounded-xl bg-[var(--p)] text-white">
+                      <Icon className="h-5 w-5" />
+                    </span>
+                  )}
                   <h3 className="mt-4 font-display text-lg font-bold">{local}</h3>
                   {local !== p.name && <p className="text-sm text-black/50">{p.name}</p>}
                   {p.note && <p className="mt-1.5 text-sm text-black/70">{p.note}</p>}
@@ -299,8 +342,9 @@ export default function BizSite({ id }: { id: BizId }) {
               </h2>
               <ol className="mt-8 grid gap-5 md:grid-cols-3">
                 {b.steps.map((st, i) => (
-                  <li key={i} className="rounded-2xl bg-white/[0.07] p-6 ring-1 ring-white/10">
-                    <span className="grid h-10 w-10 place-items-center rounded-full bg-[var(--a)] font-display text-lg font-extrabold text-[var(--d)]">
+                  <li key={i} className="relative overflow-hidden rounded-2xl bg-white/[0.07] p-6 ring-1 ring-white/10">
+                    {fields && <StepArt index={i} className="absolute right-4 top-4 h-16 w-20" />}
+                    <span className="relative grid h-10 w-10 place-items-center rounded-full bg-[var(--a)] font-display text-lg font-extrabold text-[var(--d)]">
                       {i + 1}
                     </span>
                     <h3 className="mt-4 font-display text-lg font-bold">{tr(st.title, lang)}</h3>
@@ -348,6 +392,7 @@ export default function BizSite({ id }: { id: BizId }) {
             <div>
               <h2 className="font-display text-3xl font-bold">{w.about}</h2>
               <p className="mt-4 text-lg leading-relaxed text-black/75">{about}</p>
+              {fields && <NrpShopArt className="mt-6 w-full rounded-[28px] shadow-[0_10px_30px_-16px_rgba(14,42,25,0.4)]" />}
               {b.extras && (
                 <ul className="mt-6 flex flex-wrap gap-3">
                   {b.extras.map((x) => (
