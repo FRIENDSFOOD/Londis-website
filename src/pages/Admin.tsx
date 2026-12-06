@@ -9,11 +9,12 @@ import Visitors from "./admin/Visitors";
 import Reviews from "./admin/Reviews";
 import GooglePosts from "./admin/GooglePosts";
 import BizContentEditor from "./admin/BizContentEditor";
+import GoogleProfileEditor from "./admin/GoogleProfileEditor";
 import GoogleSync, { useGoogleStatus } from "./admin/GoogleSync";
 import BranchPicker from "./admin/BranchPicker";
 import BizOverview from "./admin/BizOverview";
 import BizEditor from "./admin/BizEditor";
-import { PROFILES } from "./admin/profile";
+import { LONDIS, PROFILES } from "./admin/profile";
 import { confirmDelete, setAdminBiz } from "./admin/api";
 import { BUSINESSES, isBizId } from "@/config/businesses";
 import "@fontsource/plus-jakarta-sans/latin-400.css";
@@ -47,6 +48,7 @@ import {
   MoreHorizontal,
   X,
   FileText,
+  MapPin,
 } from "lucide-react";
 import { mergeSettings, useSettings, type Settings } from "@/lib/settings";
 import { validateSettings } from "@/lib/validateSettings";
@@ -71,32 +73,26 @@ async function api<T>(path: string, init?: RequestInit): Promise<{ status: numbe
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
-type SectionDef = { key: Section; label: string; short: string; icon: typeof Clock };
-const SECTIONS: SectionDef[] = [
-  { key: "overview", label: "Overview", short: "Home", icon: LayoutDashboard },
-  { key: "visitors", label: "Visitors & Google", short: "Visitors", icon: BarChart3 },
-  { key: "reviews", label: "Google posts & reviews", short: "Google", icon: Star },
-  { key: "hours", label: "Hours & services", short: "Hours", icon: Clock },
-  { key: "candidates", label: "Candidates", short: "People", icon: Users },
-  { key: "roles", label: "Job roles", short: "Roles", icon: Briefcase },
-  { key: "security", label: "Login & security", short: "Security", icon: ShieldCheck },
-];
-/** Western Local / NRP: the same menu, without careers (their websites have no jobs page). */
-const BIZ_SECTIONS: SectionDef[] = [
-  { key: "overview", label: "Overview", short: "Home", icon: LayoutDashboard },
-  { key: "visitors", label: "Visitors & Google", short: "Visitors", icon: BarChart3 },
-  { key: "reviews", label: "Google posts & reviews", short: "Google", icon: Star },
-  { key: "hours", label: "Hours & services", short: "Hours", icon: Clock },
-  { key: "content", label: "Website content", short: "Content", icon: FileText },
-  { key: "security", label: "Login & security", short: "Security", icon: ShieldCheck },
-];
-/** Western Local: everything Londis has, including careers. */
-const BIZ_CAREERS_SECTIONS: SectionDef[] = [
-  ...BIZ_SECTIONS.slice(0, 5),
-  { key: "candidates", label: "Candidates", short: "People", icon: Users },
-  { key: "roles", label: "Job roles", short: "Roles", icon: Briefcase },
-  BIZ_SECTIONS[5],
-];
+type SectionDef = { key: Section; label: string; short: string; icon: typeof Clock; group: string };
+
+/** One menu for every business, grouped so it's easy to find things. Careers only where the website has jobs. */
+function sectionsFor(careers: boolean, content: boolean): SectionDef[] {
+  return [
+    { key: "overview", label: "Overview", short: "Home", icon: LayoutDashboard, group: "" },
+    { key: "google", label: "Google profile", short: "Profile", icon: MapPin, group: "Google" },
+    { key: "reviews", label: "Posts & reviews", short: "Reviews", icon: Star, group: "Google" },
+    { key: "visitors", label: "Visitors", short: "Visitors", icon: BarChart3, group: "Google" },
+    { key: "hours", label: "Hours & services", short: "Hours", icon: Clock, group: "Website" },
+    ...(content ? [{ key: "content" as Section, label: "Website content", short: "Content", icon: FileText, group: "Website" }] : []),
+    ...(careers
+      ? [
+          { key: "candidates" as Section, label: "Candidates", short: "People", icon: Users, group: "Team" },
+          { key: "roles" as Section, label: "Job roles", short: "Roles", icon: Briefcase, group: "Team" },
+        ]
+      : []),
+    { key: "security", label: "Login & security", short: "Security", icon: ShieldCheck, group: "Account" },
+  ];
+}
 
 export default function Admin() {
   const [status, setStatus] = useState<Status>("checking");
@@ -125,7 +121,7 @@ export default function Admin() {
   const wanted = params.get("b") ?? "londis";
   const current = businesses.includes(wanted) ? wanted : businesses[0];
   const biz = isBizId(current) ? current : null;
-  const sections = biz ? (BUSINESSES[biz].careers ? BIZ_CAREERS_SECTIONS : BIZ_SECTIONS) : SECTIONS;
+  const sections = biz ? sectionsFor(BUSINESSES[biz].careers, true) : sectionsFor(true, false);
   // Every admin request for this screen goes to the chosen business
   setAdminBiz(biz ?? "");
   const raw = params.get("tab");
@@ -230,12 +226,7 @@ export default function Admin() {
   const initials = email.slice(0, 2).toUpperCase();
   const siteUrl = biz ? BUSINESSES[biz].publicUrl : "/";
   // Phone tab bar: the 4 most used sections; everything else is under "More"
-  const MAIN: Section[] = [
-    "overview",
-    "reviews",
-    "hours",
-    sections.some((x) => x.key === "candidates") ? "candidates" : "visitors",
-  ];
+  const MAIN: Section[] = ["overview", "google", "reviews", "hours"];
   const tabs = MAIN.map((k) => sections.find((x) => x.key === k)).filter((x): x is SectionDef => !!x);
   const extra = sections.filter((x) => !MAIN.includes(x.key));
   const inMore = extra.some((x) => x.key === section);
@@ -275,8 +266,16 @@ export default function Admin() {
             variant={collapsed ? "collapsed" : "sidebar"}
           />
         </div>
-        <nav className="flex-1 space-y-1 px-3" aria-label="Admin sections">
-          {sections.map(({ key, label, icon: Icon }) => (
+        <nav className="flex-1 space-y-1 overflow-y-auto px-3" aria-label="Admin sections">
+          {sections.map(({ key, label, icon: Icon, group }, i) => (
+            <div key={key}>
+              {group && group !== sections[i - 1]?.group && (
+                collapsed ? (
+                  <div className="mx-3 my-2 border-t border-white/10" aria-hidden />
+                ) : (
+                  <p className="px-3 pb-1 pt-4 text-[11px] font-bold uppercase tracking-[0.14em] text-white/40">{group}</p>
+                )
+              )}
             <button
               key={key}
               type="button"
@@ -292,6 +291,7 @@ export default function Admin() {
             >
               <Icon className="h-4 w-4 shrink-0" /> {!collapsed && label}
             </button>
+            </div>
           ))}
         </nav>
         <div className="space-y-1 border-t border-white/10 p-3">
@@ -470,6 +470,7 @@ export default function Admin() {
           {biz ? (
             <>
               {section === "overview" && <BizOverview biz={biz} email={email} go={go} />}
+              {section === "google" && <GoogleProfileEditor key={biz} profile={PROFILES[biz]} />}
               {section === "visitors" && <Visitors q={`?b=${biz}`} />}
               {section === "reviews" && (
                 <div className="space-y-10">
@@ -486,6 +487,7 @@ export default function Admin() {
           ) : (
             <>
               {section === "overview" && <Overview email={email} go={go} />}
+              {section === "google" && <GoogleProfileEditor profile={LONDIS} />}
               {section === "hours" && <Editor email={email} />}
               {section === "candidates" && <Candidates openId={openId} />}
               {section === "roles" && <Roles />}

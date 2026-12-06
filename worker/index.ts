@@ -74,6 +74,9 @@ const routes: [string, Route][] = [
   ["/api/admin/google/posts", { GET: google.postsList, POST: google.postCreate }],
   ["/api/admin/google/posts/delete", { POST: google.postDelete }],
   ["/api/admin/google/post-image", { POST: google.postImageUpload }],
+  ["/api/admin/google/profile", { GET: google.profileGet, PATCH: google.profileUpdate }],
+  ["/api/admin/google/photos", { POST: google.photoAdd }],
+  ["/api/admin/google/photos/delete", { POST: google.photoDelete }],
   [
     "/api/post-image",
     {

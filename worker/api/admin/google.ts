@@ -601,3 +601,140 @@ export async function syncBizHoursToGoogle(
   await env.SETTINGS.put(`google:sync:${biz}`, JSON.stringify(result));
   return result;
 }
+
+/* ---------- Google profile: view + edit the main details, and photos ---------- */
+
+async function profileCtx(env: Env, biz: BizId | null) {
+  const ctx = await googleBase(env, biz);
+  if (!ctx) return null;
+  const locName = ctx.base.split("/").slice(2).join("/"); // locations/…
+  return { ...ctx, locName };
+}
+
+type RawProfile = {
+  title?: string;
+  phoneNumbers?: { primaryPhone?: string; additionalPhones?: string[] };
+  websiteUri?: string;
+  profile?: { description?: string };
+  categories?: { primaryCategory?: { displayName?: string }; additionalCategories?: { displayName?: string }[] };
+  storefrontAddress?: { addressLines?: string[]; locality?: string; postalCode?: string; regionCode?: string };
+  metadata?: { mapsUri?: string; newReviewUri?: string; hasPendingEdits?: boolean; hasVoiceOfMerchant?: boolean };
+  openInfo?: { status?: string };
+};
+type RawMedia = {
+  name: string;
+  googleUrl?: string;
+  thumbnailUrl?: string;
+  createTime?: string;
+  locationAssociation?: { category?: string };
+  mediaFormat?: string;
+};
+
+export const PHOTO_CATEGORIES = ["COVER", "PROFILE", "EXTERIOR", "INTERIOR", "PRODUCT", "AT_WORK", "TEAMS", "ADDITIONAL"] as const;
+
+/** The business's live Google profile (main details) and its photos. */
+export const profileGet = gadmin(async ({ env, biz }) => {
+  const ctx = await profileCtx(env, biz);
+  if (!ctx) return NOT_CONNECTED(biz);
+  const h = { authorization: `Bearer ${ctx.token}` };
+  const mask = "title,phoneNumbers,websiteUri,profile,categories,storefrontAddress,metadata,openInfo";
+  const [pr, mr] = await Promise.all([
+    fetch(`${INFO}/${ctx.locName}?readMask=${mask}`, { headers: h }),
+    fetch(`${V4}/${ctx.base}/media?pageSize=60`, { headers: h }),
+  ]);
+  if (!pr.ok) return json({ error: await googleError(pr) }, 502);
+  const p = (await pr.json()) as RawProfile;
+  const media = mr.ok ? (((await mr.json()) as { mediaItems?: RawMedia[] }).mediaItems ?? []) : [];
+  return json({
+    profile: {
+      title: p.title ?? "",
+      phone: p.phoneNumbers?.primaryPhone ?? "",
+      website: p.websiteUri ?? "",
+      description: p.profile?.description ?? "",
+      primaryCategory: p.categories?.primaryCategory?.displayName ?? "",
+      additionalCategories: (p.categories?.additionalCategories ?? []).map((c) => c.displayName ?? "").filter(Boolean),
+      address: [...(p.storefrontAddress?.addressLines ?? []), p.storefrontAddress?.locality, p.storefrontAddress?.postalCode]
+        .filter(Boolean)
+        .join(", "),
+      mapsUri: p.metadata?.mapsUri ?? "",
+      reviewUri: p.metadata?.newReviewUri ?? "",
+      pendingEdits: !!p.metadata?.hasPendingEdits,
+      status: p.openInfo?.status ?? "",
+    },
+    photos: media
+      .filter((m) => m.mediaFormat !== "VIDEO")
+      .map((m) => ({
+        name: m.name,
+        url: m.googleUrl ?? "",
+        thumb: m.thumbnailUrl ?? m.googleUrl ?? "",
+        category: m.locationAssociation?.category ?? "",
+        createdAt: m.createTime ?? "",
+      })),
+    mediaError: mr.ok ? null : await googleError(mr),
+  });
+});
+
+/** Updates the description, main phone number and/or website on Google. */
+export const profileUpdate = gadmin(async ({ request, env, biz }) => {
+  const ctx = await profileCtx(env, biz);
+  if (!ctx) return NOT_CONNECTED(biz);
+  const b = (await request.json().catch(() => ({}))) as { description?: unknown; phone?: unknown; website?: unknown };
+  const mask: string[] = [];
+  const body: Record<string, unknown> = {};
+  if (typeof b.description === "string") {
+    const d = b.description.trim();
+    if (d.length > 750) return json({ error: "Description is too long (max 750 characters)." }, 422);
+    if (/https?:\/\/|www\./i.test(d)) return json({ error: "Google doesn't allow links in the description." }, 422);
+    body.profile = { description: d };
+    mask.push("profile.description");
+  }
+  if (typeof b.phone === "string") {
+    const ph = b.phone.trim();
+    if (!/^\+?[\d\s()-]{6,25}$/.test(ph)) return json({ error: "Phone number doesn't look right." }, 422);
+    body.phoneNumbers = { primaryPhone: ph };
+    mask.push("phoneNumbers.primaryPhone");
+  }
+  if (typeof b.website === "string") {
+    const w = b.website.trim();
+    if (w && !/^https:\/\/[^\s<>"]+$/.test(w)) return json({ error: "Website must start with https://" }, 422);
+    body.websiteUri = w;
+    mask.push("websiteUri");
+  }
+  if (!mask.length) return json({ error: "Nothing to update" }, 422);
+  const res = await fetch(`${INFO}/${ctx.locName}?updateMask=${mask.join(",")}`, {
+    method: "PATCH",
+    headers: { authorization: `Bearer ${ctx.token}`, "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) return json({ error: await googleError(res) }, 502);
+  return json({ ok: true });
+});
+
+/** Adds a photo (uploaded through the admin first) to the Google profile. */
+export const photoAdd = gadmin(async ({ request, env, biz }) => {
+  const ctx = await profileCtx(env, biz);
+  if (!ctx) return NOT_CONNECTED(biz);
+  const b = (await request.json().catch(() => ({}))) as { url?: string; category?: string };
+  const origin = new URL(request.url).origin;
+  if (!String(b.url ?? "").startsWith(`${origin}/api/post-image?id=`)) return json({ error: "Bad photo link." }, 422);
+  const category = (PHOTO_CATEGORIES as readonly string[]).includes(String(b.category)) ? b.category : "ADDITIONAL";
+  const res = await fetch(`${V4}/${ctx.base}/media`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${ctx.token}`, "content-type": "application/json" },
+    body: JSON.stringify({ mediaFormat: "PHOTO", locationAssociation: { category }, sourceUrl: b.url }),
+  });
+  if (!res.ok) return json({ error: await googleError(res) }, 502);
+  return json({ ok: true });
+});
+
+/** Removes one photo from the Google profile. */
+export const photoDelete = gadmin(async ({ request, env, biz }) => {
+  const ctx = await profileCtx(env, biz);
+  if (!ctx) return NOT_CONNECTED(biz);
+  const { name } = (await request.json().catch(() => ({}))) as { name?: string };
+  const n = String(name ?? "");
+  if (!n.startsWith(`${ctx.base}/media/`) || !/^[\w/-]+$/.test(n)) return json({ error: "Unknown photo" }, 422);
+  const res = await fetch(`${V4}/${n}`, { method: "DELETE", headers: { authorization: `Bearer ${ctx.token}` } });
+  if (!res.ok && res.status !== 404) return json({ error: await googleError(res) }, 502);
+  return json({ ok: true });
+});

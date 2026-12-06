@@ -7,7 +7,16 @@ import { call, fmtDate, type Counts } from "./api";
 import type { ListItem } from "./Candidates";
 import { useVisitStats } from "./Visitors";
 
-export type Section = "overview" | "visitors" | "reviews" | "hours" | "content" | "candidates" | "roles" | "security";
+export type Section =
+  | "overview"
+  | "google"
+  | "visitors"
+  | "reviews"
+  | "hours"
+  | "content"
+  | "candidates"
+  | "roles"
+  | "security";
 
 /** Admin home: store status, recruitment at a glance and shortcuts. */
 export default function Overview({ email, go }: { email: string; go: (s: Section, id?: number) => void }) {
