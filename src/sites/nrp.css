@@ -1,5 +1,6 @@
-/* Tamil typography — Noto Sans Tamil, self-hosted (variable WOFF2, Tamil glyphs only; SIL OFL 1.1, see fonts/NotoSansTamil-OFL.txt).
-   Latin text keeps Inter/Poppins; Tamil characters fall through to Noto Sans Tamil. */
+/* NRP typography for Tamil, Sinhala and English.
+   Tamil and Sinhala glyphs come from self-hosted Noto Sans variable fonts (WOFF2, script subset only;
+   SIL OFL 1.1, see fonts/*-OFL.txt). Latin text keeps Inter (body) and Poppins (headings) in every language. */
 @font-face {
   font-family: "Noto Sans Tamil";
   font-style: normal;
@@ -9,66 +10,102 @@
     url("./fonts/noto-sans-tamil-tamil-wght-normal.woff2") format("woff2");
   unicode-range: U+0964-0965, U+0B82-0BFA, U+200C-200D, U+20B9, U+25CC;
 }
+@font-face {
+  font-family: "Noto Sans Sinhala";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("./fonts/noto-sans-sinhala-sinhala-wght-normal.woff2") format("woff2-variations"),
+    url("./fonts/noto-sans-sinhala-sinhala-wght-normal.woff2") format("woff2");
+  unicode-range: U+0964-0965, U+0D81-0DF4, U+1CF2, U+200C-200D, U+25CC, U+111E1-111F4;
+}
 
+/* ---------- Shared (all three languages) ---------- */
+html {
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+main p {
+  line-height: 1.65;
+}
+main h2 {
+  letter-spacing: -0.01em;
+}
+
+/* ---------- Tamil & Sinhala ---------- */
 :lang(ta) {
   font-family: "Inter", "Noto Sans Tamil", system-ui, sans-serif;
+}
+:lang(si) {
+  font-family: "Inter", "Noto Sans Sinhala", system-ui, sans-serif;
+}
+:lang(ta) .font-display {
+  font-family: "Poppins", "Noto Sans Tamil", "Inter", system-ui, sans-serif;
+}
+:lang(si) .font-display {
+  font-family: "Poppins", "Noto Sans Sinhala", "Inter", system-ui, sans-serif;
+}
+
+:is(:lang(ta), :lang(si)) {
   font-weight: 400;
   letter-spacing: normal;
   word-spacing: 0.02em;
 }
-
-:lang(ta) .font-display {
-  font-family: "Poppins", "Noto Sans Tamil", "Inter", system-ui, sans-serif;
+:is(:lang(ta), :lang(si)) .font-display,
+:is(:lang(ta), :lang(si)) h2 {
   letter-spacing: normal;
 }
 
-/* Body text: regular weight, roomier lines so stacked vowel signs never clip */
-:lang(ta) p,
-:lang(ta) li,
-:lang(ta) td,
-:lang(ta) th {
+/* Body text: regular weight, roomy lines so stacked vowel signs never clip */
+:is(:lang(ta), :lang(si)) :is(p, li, td, th) {
   line-height: 1.75;
 }
-:lang(ta) p {
+:lang(si) :is(p, li, td, th) {
+  line-height: 1.8;
+}
+:is(:lang(ta), :lang(si)) p {
   font-weight: 400;
 }
 
-/* Headings 600–700, slightly smaller than Latin so long Tamil words wrap cleanly */
-:lang(ta) h1 {
+/* Headings 600–700 */
+:is(:lang(ta), :lang(si)) h1 {
   font-weight: 700;
   line-height: 1.2;
 }
-:lang(ta) h2 {
+:is(:lang(ta), :lang(si)) h2 {
   font-weight: 700;
   line-height: 1.4;
 }
-:lang(ta) h2.text-3xl {
+:is(:lang(ta), :lang(si)) h2.text-3xl {
   font-size: 1.7rem;
 }
-:lang(ta) h2.text-2xl,
-:lang(ta) h2.md\:text-3xl {
+:is(:lang(ta), :lang(si)) h2.text-2xl,
+:is(:lang(ta), :lang(si)) h2.md\:text-3xl {
   font-size: 1.5rem;
 }
 @media (min-width: 768px) {
-  :lang(ta) h2.text-3xl,
-  :lang(ta) h2.md\:text-3xl {
+  :is(:lang(ta), :lang(si)) h2.text-3xl,
+  :is(:lang(ta), :lang(si)) h2.md\:text-3xl {
     font-size: 1.85rem;
   }
 }
-:lang(ta) h3,
-:lang(ta) .font-display.font-bold {
+:is(:lang(ta), :lang(si)) :is(h3, .font-display.font-bold) {
   font-weight: 600;
   line-height: 1.45;
 }
 
 /* Hero tagline */
-:lang(ta) #top p.text-lg {
+:is(:lang(ta), :lang(si)) #top p.text-lg {
   line-height: 1.6;
 }
 
 /* Buttons, links and navigation: medium */
-:lang(ta) a,
-:lang(ta) button {
+:is(:lang(ta), :lang(si)) :is(a, button) {
   font-weight: 500;
   line-height: 1.4;
+}
+
+/* English gloss inside a Tamil/Sinhala heading keeps normal English spacing */
+[lang="en"] {
+  word-spacing: normal;
 }

@@ -347,6 +347,11 @@ export default function BizSite({ id }: { id: BizId }) {
             <div className="mx-auto max-w-6xl px-4 py-14 md:py-16">
               <h2 id="how" className="font-display text-3xl font-bold">
                 {w.howTo}
+                {w.howToGloss && (
+                  <span lang="en" className="mt-1 block font-sans text-lg font-medium text-white/65 sm:ml-2 sm:mt-0 sm:inline-block sm:align-middle md:text-xl">
+                    ({w.howToGloss})
+                  </span>
+                )}
               </h2>
               <ol className="mt-8 grid gap-5 md:grid-cols-3">
                 {b.steps.map((st, i) => (

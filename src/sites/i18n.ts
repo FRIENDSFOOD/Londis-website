@@ -22,6 +22,8 @@ type Words = {
   privacy: string;
   privacyText: string;
   howTo: string;
+  /** English gloss shown in brackets after the heading (smaller). */
+  howToGloss?: string;
   safety: string;
   days: Record<string, string>;
 };
@@ -76,7 +78,8 @@ export const WORDS: Record<Lang, Words> = {
     privacy: "தனியுரிமை",
     privacyText:
       "இந்த இணையதளம் குக்கீகளைப் பயன்படுத்துவதில்லை, தனிப்பட்ட தகவல்களையும் சேகரிப்பதில்லை. நீங்கள் எங்களைத் தொடர்பு கொண்டால், உங்களுக்குப் பதிலளிக்க மட்டுமே உங்கள் விவரங்களைப் பயன்படுத்துவோம்.",
-    howTo: "எப்படி ஆர்டர் செய்வது",
+    howTo: "எப்படிப் பெற்றுக்கொள்வது?",
+    howToGloss: "How to Order",
     safety: "பாதுகாப்பு முதலில்",
     days: days(["திங்கள்", "செவ்வாய்", "புதன்", "வியாழன்", "வெள்ளி", "சனி", "ஞாயிறு"]),
   },
