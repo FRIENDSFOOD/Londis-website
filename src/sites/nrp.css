@@ -1,5 +1,5 @@
 /* NRP typography for Tamil, Sinhala and English.
-   Tamil glyphs come from Tiro Tamil (single 400 weight) and Sinhala from Noto Sans Sinhala (variable), all self-hosted (WOFF2, script subset only;
+   Tamil body text uses Tiro Tamil, Tamil headings Noto Serif Tamil (variable) and Sinhala from Noto Sans Sinhala (variable), all self-hosted (WOFF2, script subset only;
    SIL OFL 1.1, see fonts/*-OFL.txt). Latin text keeps Inter (body) and Poppins (headings) in every language. */
 @font-face {
   font-family: "Tiro Tamil";
@@ -7,6 +7,15 @@
   font-display: swap;
   font-weight: 400;
   src: url("./fonts/tiro-tamil-tamil-400-normal.woff2") format("woff2");
+  unicode-range: U+0964-0965, U+0B82-0BFA, U+200C-200D, U+20B9, U+25CC;
+}
+@font-face {
+  font-family: "Noto Serif Tamil";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("./fonts/noto-serif-tamil-tamil-wght-normal.woff2") format("woff2-variations"),
+    url("./fonts/noto-serif-tamil-tamil-wght-normal.woff2") format("woff2");
   unicode-range: U+0964-0965, U+0B82-0BFA, U+200C-200D, U+20B9, U+25CC;
 }
 @font-face {
@@ -120,11 +129,18 @@ main h2 {
 :lang(ta) :is(h1, h2, h3, .font-display) {
   letter-spacing: normal;
 }
-/* Headings: tuned sizes; Tiro Tamil has one weight, so a hairline stroke adds weight without faux-bold distortion */
-:lang(ta) :is(h1, h2, h3) ,
-:lang(ta) main li .font-display.font-bold {
-  -webkit-text-stroke: 0.45px currentColor;
-  paint-order: stroke fill;
+/* Headings: Noto Serif Tamil with real bold weights (body text stays Tiro Tamil) */
+:lang(ta) :is(h1, h2, h3, .font-display),
+:lang(ta) main li .font-display.font-bold,
+:lang(ta) #top section:first-child p.text-lg {
+  font-family: "Poppins", "Noto Serif Tamil", "Tiro Tamil", "Inter", system-ui, sans-serif;
+  font-synthesis: none;
+}
+html:lang(ta) main :is(h1, h2) {
+  font-weight: 750 !important;
+}
+html:lang(ta) main :is(h3, li .font-display.font-bold) {
+  font-weight: 650 !important;
 }
 :lang(ta) main h2 {
   font-size: 1.6rem;
@@ -167,7 +183,7 @@ main h2 {
 :lang(ta) #top section:first-child p.text-lg {
   font-size: 1.2rem;
   line-height: 1.55;
-  -webkit-text-stroke: 0.35px currentColor;
+  font-weight: 500;
 }
 @media (min-width: 768px) {
   :lang(ta) #top section:first-child p.text-lg {
