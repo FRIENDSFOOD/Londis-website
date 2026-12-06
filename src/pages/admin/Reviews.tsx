@@ -3,6 +3,7 @@ import QRCode from "qrcode";
 import { toast } from "sonner";
 import { Copy, ExternalLink, Loader2, MessageCircle, Printer, Star } from "lucide-react";
 import { call, fmtDate } from "./api";
+import { LONDIS, type GoogleProfile } from "./profile";
 
 /** Admin: Google rating, replying to reviews, and tools to ask customers for reviews (no filtering, no rewards). */
 
@@ -16,19 +17,16 @@ type Review = {
 };
 type Data = { rating: number | null; count: number; linkClicks: number; reviews: Review[] };
 
-const LINK = "https://friendsfood.co.uk/review";
-const SHORT = "friendsfood.co.uk/review";
-const ASK = `Hi! Thanks for shopping at Londis Bath Lane. If you have a minute, we'd love to hear how we did. You can leave a Google review here: ${LINK}`;
 const ENABLE_URL = "https://console.cloud.google.com/apis/library/mybusiness.googleapis.com?project=848693618234";
 
-const starter = (r: Review) => {
+const starter = (r: Review, p: GoogleProfile) => {
   const first = r.author.split(" ")[0];
   const hi = first && first !== "Google" ? `Hi ${first}, ` : "Hi, ";
   if (r.stars >= 4)
-    return `${hi}thank you so much for your kind review! We're glad you enjoyed shopping with us and look forward to seeing you again soon. – The Londis Bath Lane team`;
+    return `${hi}thank you so much for your kind review! We're glad you enjoyed shopping with us and look forward to seeing you again soon. – ${p.team}`;
   if (r.stars === 3)
-    return `${hi}thank you for your feedback. We're always trying to improve, so if there's anything we could do better, please let us know in store or at info@friendsfood.co.uk. – The Londis Bath Lane team`;
-  return `${hi}we're sorry to hear about your experience, and thank you for telling us. We'd like to put this right — please contact us at info@friendsfood.co.uk or 0116 319 4464 so we can look into it. – The Londis Bath Lane team`;
+    return `${hi}thank you for your feedback. We're always trying to improve, so if there's anything we could do better, please let us know in store or at ${p.contact}. – ${p.team}`;
+  return `${hi}we're sorry to hear about your experience, and thank you for telling us. We'd like to put this right — please contact us at ${p.contact} so we can look into it. – ${p.team}`;
 };
 
 function Stars({ n }: { n: number }) {
@@ -41,7 +39,7 @@ function Stars({ n }: { n: number }) {
   );
 }
 
-function ReviewCard({ r, onSaved }: { r: Review; onSaved: () => void }) {
+function ReviewCard({ r, onSaved, profile }: { r: Review; onSaved: () => void; profile: GoogleProfile }) {
   const [text, setText] = useState(r.reply?.comment ?? "");
   const [editing, setEditing] = useState(!r.reply);
   const [busy, setBusy] = useState(false);
@@ -49,7 +47,7 @@ function ReviewCard({ r, onSaved }: { r: Review; onSaved: () => void }) {
   const save = async (comment: string) => {
     setBusy(true);
     try {
-      await call("/google/reply", { method: "POST", body: JSON.stringify({ name: r.name, comment }) });
+      await call(`/google/reply${profile.q}`, { method: "POST", body: JSON.stringify({ name: r.name, comment }) });
       toast.success(comment ? "Reply posted on Google." : "Reply removed.");
       onSaved();
     } catch (e) {
@@ -96,7 +94,7 @@ function ReviewCard({ r, onSaved }: { r: Review; onSaved: () => void }) {
           />
           <div className="flex flex-wrap gap-2">
             {!text && (
-              <button type="button" className="btn-ghost px-4 py-2 text-sm" onClick={() => setText(starter(r))}>
+              <button type="button" className="btn-ghost px-4 py-2 text-sm" onClick={() => setText(starter(r, profile))}>
                 Suggest a reply
               </button>
             )}
@@ -140,18 +138,22 @@ function ReviewCard({ r, onSaved }: { r: Review; onSaved: () => void }) {
   );
 }
 
-export default function Reviews() {
+export default function Reviews({ profile = LONDIS }: { profile?: GoogleProfile }) {
+  const LINK = profile.reviewLink;
+  const SHORT = profile.reviewShort;
+  const ASK = profile.ask;
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
   const [qr, setQr] = useState("");
 
   const load = () => {
     setError("");
-    call<Data>("/google/reviews")
+    call<Data>(`/google/reviews${profile.q}`)
       .then(setData)
       .catch((e) => setError((e as Error).message));
   };
-  useEffect(load, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(load, [profile.q]);
   useEffect(() => {
     QRCode.toString(LINK, {
       type: "svg",
@@ -161,7 +163,7 @@ export default function Reviews() {
     })
       .then(setQr)
       .catch(() => setQr(""));
-  }, []);
+  }, [LINK]);
 
   const copy = async (t: string) => {
     try {
@@ -175,13 +177,13 @@ export default function Reviews() {
   const printCard = () => {
     const w = window.open("", "_blank", "width=600,height=800");
     if (!w) return toast.error("Allow pop-ups to print the card.");
-    w.document.write(`<!doctype html><html><head><title>Review card – Londis Bath Lane</title>
+    w.document.write(`<!doctype html><html><head><title>Review card – ${profile.card.big}</title>
 <style>@page{size:A5;margin:0}body{margin:0;font-family:Poppins,Inter,Arial,sans-serif}
-.c{width:148mm;height:210mm;box-sizing:border-box;padding:14mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;border-top:10mm solid #2F8F3A}
+.c{width:148mm;height:210mm;box-sizing:border-box;padding:14mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;border-top:10mm solid ${profile.card.color}}
 h1{font-size:30pt;margin:6mm 0 2mm;color:#1F3A27}p{font-size:14pt;margin:0;color:#333}.q{width:95mm;height:95mm}.q svg{width:100%;height:100%}
-.u{font-size:15pt;font-weight:700;color:#1F3A27}.b{font-size:22pt;font-weight:800;color:#2F8F3A}.s{font-size:11pt;letter-spacing:4pt;color:#555}</style></head>
+.u{font-size:15pt;font-weight:700;color:#1F3A27}.b{font-size:22pt;font-weight:800;color:${profile.card.color}}.s{font-size:11pt;letter-spacing:4pt;color:#555}</style></head>
 <body><div class="c"><div><h1>How did we do?</h1><p>Scan to leave us a Google review</p></div>
-<div class="q">${qr}</div><div><p class="u">${SHORT}</p><p style="margin-top:8mm" class="b">Londis</p><p class="s">BATH LANE</p></div></div>
+<div class="q">${qr}</div><div><p class="u">${SHORT}</p><p style="margin-top:8mm" class="b">${profile.card.big}</p><p class="s">${profile.card.small}</p></div></div>
 </body></html>`);
     w.document.close();
     w.focus();
@@ -277,7 +279,7 @@ h1{font-size:30pt;margin:6mm 0 2mm;color:#1F3A27}p{font-size:14pt;margin:0;color
               {[...data.reviews]
                 .sort((a, b) => Number(!!a.reply) - Number(!!b.reply))
                 .map((r) => (
-                  <ReviewCard key={r.name} r={r} onSaved={load} />
+                  <ReviewCard key={r.name} r={r} onSaved={load} profile={profile} />
                 ))}
             </ul>
           ) : (

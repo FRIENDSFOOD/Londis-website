@@ -15,6 +15,9 @@ import * as adminVisits from "./api/admin/visits";
 import * as careers from "./api/careers";
 import * as adminCareers from "./api/admin/careers";
 import * as google from "./api/admin/google";
+import * as biz from "./api/biz";
+import { serveBizSite } from "./lib/bizSite";
+import { bizForHost } from "../src/config/businesses";
 import { RETENTION_DAYS } from "./lib/careers";
 import { json, SETTINGS_KEY, type Env, type Handler, type StoredSettings } from "./lib/env";
 import { shopJsonLd } from "./lib/seo";
@@ -28,6 +31,8 @@ type Route = Partial<Record<Method, Handler>>;
 /** Exact paths, plus patterns with ":id" for single records. */
 const routes: [string, Route][] = [
   ["/api/settings", { GET: publicSettings.onRequestGet }],
+  ["/api/biz-settings", { GET: biz.publicGet }],
+  ["/api/admin/biz", { GET: biz.adminGet, PUT: biz.adminPut }],
   ["/api/contact", { POST: contact.onRequestPost }],
   ["/api/google-reviews", { GET: reviews.onRequestGet }],
   ["/api/hygiene-rating", { GET: hygiene.onRequestGet }],
@@ -112,7 +117,16 @@ const apiHeaders = {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const { pathname } = new URL(request.url);
+    const url = new URL(request.url);
+    const { pathname } = url;
+
+    // Western Local / NRP Agro websites (chosen by web address). Their admin lives in the main admin.
+    const other = bizForHost(url.hostname);
+    if (other) {
+      if (pathname.startsWith("/api/") && pathname !== "/api/biz-settings")
+        return json({ error: "Not found" }, 404, apiHeaders);
+      if (pathname !== "/api/biz-settings") return serveBizSite(request, env, other);
+    }
 
     if (pathname.startsWith("/api/")) {
       const found = match(pathname.replace(/\/+$/, ""));

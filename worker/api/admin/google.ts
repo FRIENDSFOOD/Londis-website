@@ -1,5 +1,6 @@
 import { site, type DayHours, type SeasonalHours } from "../../../src/config/site";
-import { requireAdmin } from "../../lib/access";
+import { requireAdmin, requireBizAdmin } from "../../lib/access";
+import { BUSINESSES, isBizId, type BizId } from "../../../src/config/businesses";
 import { json, sameOrigin, SETTINGS_KEY, type Env, type Handler, type StoredSettings } from "../../lib/env";
 import {
   INSIGHT_METRICS,
@@ -376,22 +377,65 @@ export const insights = admin(async ({ request, env }) => {
 const V4 = "https://mybusiness.googleapis.com/v4";
 const STAR: Record<string, number> = { ONE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5 };
 
-async function reviewsBase(env: Env, conn: Connection) {
+/** Google access for Londis (biz = null) or one of the other businesses on the same Google account. */
+const gadmin =
+  (fn: (ctx: { request: Request; env: Env; email: string; biz: BizId | null }) => Promise<Response>): Handler =>
+  async ({ request, env }) => {
+    const b = new URL(request.url).searchParams.get("b");
+    const biz = isBizId(b) ? b : null;
+    if (b && !biz) return json({ error: "Unknown business" }, 404);
+    const auth = biz ? await requireBizAdmin(request, env, biz) : await requireAdmin(request, env);
+    if (!auth.ok) return json({ error: auth.error }, auth.status);
+    if (request.method !== "GET" && !sameOrigin(request)) return json({ error: "Forbidden" }, 403);
+    return fn({ request, env, email: auth.email, biz });
+  };
+
+export const kvBizLocation = (biz: BizId) => `google:bizloc:${biz}`;
+
+/** Finds a business's profile among the ones the connected Google account manages (remembered once found). */
+async function bizLocation(env: Env, token: string, biz: BizId): Promise<Location> {
+  const cached = await env.SETTINGS.get<Location>(kvBizLocation(biz), "json");
+  if (cached) return cached;
+  const want = BUSINESSES[biz].googleTitle.trim().toLowerCase();
+  const found = (await listLocations(token)).find((l) => l.title.trim().toLowerCase() === want);
+  if (!found)
+    throw new Error(
+      `Couldn't find the "${BUSINESSES[biz].googleTitle}" profile on the connected Google account. It must be managed by the same Google account as Londis.`,
+    );
+  await env.SETTINGS.put(kvBizLocation(biz), JSON.stringify(found));
+  return found;
+}
+
+async function googleBase(env: Env, biz: BizId | null): Promise<{ token: string; base: string } | null> {
+  const conn = await env.SETTINGS.get<Connection>(KV_GOOGLE, "json");
+  if (!configured(env) || !conn) return null;
+  if (!biz && !conn.location) return null;
   const token = await accessToken(env, conn);
-  let account = conn.location!.account;
+  const loc = biz ? await bizLocation(env, token, biz) : conn.location!;
+  let account = loc.account;
   if (!account) {
     const acc = await fetch(ACCOUNTS, { headers: { authorization: `Bearer ${token}` } });
     account = ((await acc.json()) as { accounts?: { name: string }[] }).accounts?.[0]?.name;
   }
   if (!account) throw new Error("No Google Business account found");
-  return { token, base: `${account}/${conn.location!.name}` };
+  return { token, base: `${account}/${loc.name}` };
 }
 
+const NOT_CONNECTED = (biz: BizId | null) =>
+  json(
+    {
+      error: biz
+        ? "Google isn't connected yet. The main admin connects it once on the Londis Hours page — it then works for every business."
+        : "Connect Google on the Hours page first.",
+    },
+    409,
+  );
+
 /** Latest reviews with any replies, for the admin. */
-export const reviewsList = admin(async ({ env }) => {
-  const conn = await env.SETTINGS.get<Connection>(KV_GOOGLE, "json");
-  if (!configured(env) || !conn?.location) return json({ error: "Connect Google on the Hours page first." }, 409);
-  const { token, base } = await reviewsBase(env, conn);
+export const reviewsList = gadmin(async ({ env, biz }) => {
+  const ctx = await googleBase(env, biz);
+  if (!ctx) return NOT_CONNECTED(biz);
+  const { token, base } = ctx;
   const res = await fetch(`${V4}/${base}/reviews?pageSize=30&orderBy=updateTime%20desc`, {
     headers: { authorization: `Bearer ${token}` },
   });
@@ -411,8 +455,10 @@ export const reviewsList = admin(async ({ env }) => {
   let linkClicks = 0;
   if (env.DB) {
     const r = await env.DB.prepare(
-      "SELECT COALESCE(SUM(views),0) AS n FROM visit_pages WHERE path='review-link' AND day >= date('now','-30 day')",
-    ).first<{ n: number }>();
+      "SELECT COALESCE(SUM(views),0) AS n FROM visit_pages WHERE path=? AND day >= date('now','-30 day')",
+    )
+      .bind(biz ? `review-link-${biz}` : "review-link")
+      .first<{ n: number }>();
     linkClicks = r?.n ?? 0;
   }
   return json({
@@ -431,11 +477,11 @@ export const reviewsList = admin(async ({ env }) => {
 });
 
 /** Posts, edits (comment) or removes (empty comment) the shop's public reply to one review. */
-export const reviewReply = admin(async ({ request, env }) => {
-  const conn = await env.SETTINGS.get<Connection>(KV_GOOGLE, "json");
-  if (!configured(env) || !conn?.location) return json({ error: "Connect Google on the Hours page first." }, 409);
+export const reviewReply = gadmin(async ({ request, env, biz }) => {
+  const ctx = await googleBase(env, biz);
+  if (!ctx) return NOT_CONNECTED(biz);
   const body = (await request.json().catch(() => ({}))) as { name?: string; comment?: string };
-  const { token, base } = await reviewsBase(env, conn);
+  const { token, base } = ctx;
   const name = String(body.name ?? "");
   if (!name.startsWith(`${base}/reviews/`) || !/^[\w/-]+$/.test(name)) return json({ error: "Unknown review" }, 422);
   const comment = String(body.comment ?? "").trim();
@@ -452,16 +498,10 @@ export const reviewReply = admin(async ({ request, env }) => {
 
 /* ---------- Google posts ---------- */
 
-const NOT_CONNECTED = () => json({ error: "Connect Google on the Hours page first." }, 409);
-async function postsSetup(env: Env) {
-  const conn = await env.SETTINGS.get<Connection>(KV_GOOGLE, "json");
-  return configured(env) && conn?.location ? reviewsBase(env, conn) : null;
-}
-
 /** Latest posts on the shop's Google profile. */
-export const postsList = admin(async ({ env }) => {
-  const ctx = await postsSetup(env);
-  if (!ctx) return NOT_CONNECTED();
+export const postsList = gadmin(async ({ env, biz }) => {
+  const ctx = await googleBase(env, biz);
+  if (!ctx) return NOT_CONNECTED(biz);
   const res = await fetch(`${V4}/${ctx.base}/localPosts?pageSize=20`, {
     headers: { authorization: `Bearer ${ctx.token}` },
   });
@@ -471,9 +511,9 @@ export const postsList = admin(async ({ env }) => {
 });
 
 /** Publishes a new post (update, offer or event) on Google. */
-export const postCreate = admin(async ({ request, env }) => {
-  const ctx = await postsSetup(env);
-  if (!ctx) return NOT_CONNECTED();
+export const postCreate = gadmin(async ({ request, env, biz }) => {
+  const ctx = await googleBase(env, biz);
+  if (!ctx) return NOT_CONNECTED(biz);
   const input = (await request.json().catch(() => ({}))) as PostInput;
   if (input.imageUrl) {
     // Only photos uploaded through the admin (served from our own domain) can be attached.
@@ -497,9 +537,9 @@ export const postCreate = admin(async ({ request, env }) => {
 });
 
 /** Deletes one post from Google. */
-export const postDelete = admin(async ({ request, env }) => {
-  const ctx = await postsSetup(env);
-  if (!ctx) return NOT_CONNECTED();
+export const postDelete = gadmin(async ({ request, env, biz }) => {
+  const ctx = await googleBase(env, biz);
+  if (!ctx) return NOT_CONNECTED(biz);
   const { name } = (await request.json().catch(() => ({}))) as { name?: string };
   const n = String(name ?? "");
   if (!n.startsWith(`${ctx.base}/localPosts/`) || !/^[\w/-]+$/.test(n)) return json({ error: "Unknown post" }, 422);
@@ -509,7 +549,7 @@ export const postDelete = admin(async ({ request, env }) => {
 });
 
 /** Uploads a photo for a post. Kept 30 days at a public, unguessable link so Google can fetch it. */
-export const postImageUpload = admin(async ({ request, env }) => {
+export const postImageUpload = gadmin(async ({ request, env }) => {
   const buf = new Uint8Array(await request.arrayBuffer());
   if (buf.length < 10_240) return json({ error: "Photo is too small — use a photo at least 250 × 250 pixels." }, 422);
   if (buf.length > 5 * 1024 * 1024) return json({ error: "Photo is too big (max 5 MB)." }, 422);

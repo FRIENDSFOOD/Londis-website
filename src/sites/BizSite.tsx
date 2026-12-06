@@ -1,0 +1,364 @@
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import {
+  Apple,
+  Bug,
+  Clock,
+  CupSoda,
+  ExternalLink,
+  FlaskConical,
+  Flower2,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Navigation,
+  Package,
+  PenLine,
+  Phone,
+  Pill,
+  ShoppingBasket,
+  SprayCan,
+  Sprout,
+  Star,
+  Wheat,
+  Wine,
+  Wrench,
+} from "lucide-react";
+import {
+  BUSINESSES,
+  bizOpenStatus,
+  telHref,
+  waHref,
+  type BizId,
+  type BizProduct,
+  type BizSettings,
+  type Lang,
+} from "@/config/businesses";
+import { fmtTime, WORDS } from "./i18n";
+
+const ICONS: Record<string, typeof Star> = {
+  basket: ShoppingBasket,
+  apple: Apple,
+  cup: CupSoda,
+  wine: Wine,
+  spray: SprayCan,
+  pen: PenLine,
+  pill: Pill,
+  package: Package,
+  sprout: Sprout,
+  sack: Wheat,
+  flask: FlaskConical,
+  bug: Bug,
+  tools: Wrench,
+  flower: Flower2,
+  star: Star,
+};
+
+function startLang(langs: Lang[]): Lang {
+  if (langs.length < 2) return "en";
+  const q = new URLSearchParams(location.search).get("lang");
+  if (q && (langs as string[]).includes(q)) return q as Lang;
+  try {
+    const saved = localStorage.getItem("lang");
+    if (saved && (langs as string[]).includes(saved)) return saved as Lang;
+  } catch {
+    // ignore
+  }
+  const nav = (navigator.language || "").slice(0, 2);
+  return (langs as string[]).includes(nav) ? (nav as Lang) : "en";
+}
+
+const productName = (p: BizProduct, lang: Lang) =>
+  (lang === "ta" && p.nameTa) || (lang === "si" && p.nameSi) || p.name;
+
+export default function BizSite({ id }: { id: BizId }) {
+  const b = BUSINESSES[id];
+  const [lang, setLang] = useState<Lang>(() => startLang(b.languages));
+  const [s, setS] = useState<BizSettings>(b.defaults);
+  const [showMap, setShowMap] = useState(false);
+  const [, tick] = useState(0);
+  const w = WORDS[lang];
+
+  useEffect(() => {
+    fetch(`/api/biz-settings?b=${id}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((r: { data?: BizSettings } | null) => r?.data && setS(r.data))
+      .catch(() => undefined);
+    const t = setInterval(() => tick((n) => n + 1), 60_000);
+    return () => clearInterval(t);
+  }, [id]);
+
+  useEffect(() => {
+    document.documentElement.lang = lang === "en" ? (b.address.countryCode === "GB" ? "en-GB" : "en") : lang;
+    try {
+      localStorage.setItem("lang", lang);
+    } catch {
+      // ignore
+    }
+  }, [lang, b.address.countryCode]);
+
+  const status = bizOpenStatus(s.hours, b.timeZone);
+  const statusText = status.open
+    ? w.openUntil(fmtTime(status.until!, lang))
+    : status.next
+      ? `${w.closedNow} · ${w.opens(
+          status.next.day === "today" ? w.today : status.next.day === "tomorrow" ? w.tomorrow : w.days[status.next.day],
+          fmtTime(status.next.time, lang),
+        )}`
+      : w.closedNow;
+  const notice = (lang === "ta" && s.noticeTa) || (lang === "si" && s.noticeSi) || s.notice;
+  const about = b.about[lang] || b.about.en;
+  const tagline = b.tagline[lang] || b.tagline.en;
+  const todayName = useMemo(
+    () => new Intl.DateTimeFormat("en-GB", { timeZone: b.timeZone, weekday: "long" }).format(new Date()),
+    [b.timeZone],
+  );
+  const dirUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(b.mapQuery)}`;
+  const theme = {
+    "--p": b.theme.primary,
+    "--d": b.theme.dark,
+    "--l": b.theme.light,
+    "--a": b.theme.accent,
+  } as CSSProperties;
+  const btn =
+    "inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-[var(--a)]/50";
+
+  return (
+    <div style={theme} className="min-h-screen bg-white font-sans text-[#1F2328] antialiased">
+      {notice && (
+        <div className="bg-[var(--a)] px-4 py-2 text-center text-sm font-semibold text-[#1F2328]" role="status">
+          {notice}
+        </div>
+      )}
+
+      <header className="sticky top-0 z-30 border-b border-black/5 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
+          <a href="#top" className="flex min-w-0 items-center gap-2.5">
+            <img src={`/sites/${id}/icon.svg`} alt="" className="h-10 w-10 shrink-0 rounded-xl" />
+            <span className="truncate font-display text-lg font-extrabold">{b.name}</span>
+          </a>
+          <div className="flex items-center gap-2">
+            {b.languages.length > 1 && (
+              <div className="flex rounded-full bg-gray-100 p-1 text-xs font-semibold" role="group" aria-label="Language">
+                {b.languages.map((l) => (
+                  <button
+                    key={l}
+                    type="button"
+                    lang={l}
+                    onClick={() => setLang(l)}
+                    aria-pressed={lang === l}
+                    className={`rounded-full px-2.5 py-1.5 transition ${lang === l ? "bg-[var(--p)] text-white" : "text-black/60 hover:text-black"}`}
+                  >
+                    {l === "en" ? "EN" : WORDS[l].langName}
+                  </button>
+                ))}
+              </div>
+            )}
+            <a href={telHref(s.phone, b.address.countryCode)} className={`${btn} hidden bg-[var(--p)] py-2 text-white sm:inline-flex`}>
+              <Phone className="h-4 w-4" /> {w.call}
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <main id="top">
+        {/* Hero */}
+        <section className="relative overflow-hidden bg-[var(--d)] text-white">
+          <div
+            aria-hidden
+            className="absolute inset-0 opacity-[0.08] [background-image:radial-gradient(circle_at_1px_1px,#fff_1px,transparent_0)] [background-size:22px_22px]"
+          />
+          <div className="relative mx-auto max-w-6xl px-4 py-16 md:py-24">
+            <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-sm font-medium">
+              <span className={`h-2.5 w-2.5 rounded-full ${status.open ? "bg-emerald-400" : "bg-red-400"}`} />
+              {statusText}
+            </p>
+            <h1 className="mt-5 max-w-3xl font-display text-4xl font-extrabold leading-tight md:text-6xl">{b.name}</h1>
+            <p className="mt-3 max-w-2xl text-lg text-white/80 md:text-xl">{tagline}</p>
+            <p className="mt-2 flex items-center gap-2 text-white/70">
+              <MapPin className="h-4 w-4 shrink-0" /> {[...b.address.lines, b.address.postcode].join(", ")}
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <a href={telHref(s.phone, b.address.countryCode)} className={`${btn} bg-white text-[var(--d)] hover:bg-white/90`}>
+                <Phone className="h-4 w-4" /> {w.call} {s.phone}
+              </a>
+              {s.whatsapp && (
+                <a href={waHref(s.whatsapp, b.address.countryCode)} target="_blank" rel="noopener noreferrer" className={`${btn} bg-[#25D366] text-[#0B2E1A] hover:brightness-95`}>
+                  <MessageCircle className="h-4 w-4" /> WhatsApp
+                </a>
+              )}
+              <a href={dirUrl} target="_blank" rel="noopener noreferrer" className={`${btn} border-2 border-white/70 text-white hover:bg-white hover:text-[var(--d)]`}>
+                <Navigation className="h-4 w-4" /> {w.directions}
+              </a>
+            </div>
+          </div>
+        </section>
+
+        {/* Products */}
+        <section className="mx-auto max-w-6xl px-4 py-14 md:py-20" aria-labelledby="products">
+          <h2 id="products" className="font-display text-3xl font-bold">{w.products}</h2>
+          <p className="mt-2 text-black/60">{w.productsIntro}</p>
+          <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {s.products.map((p, i) => {
+              const Icon = ICONS[p.icon ?? "star"] ?? Star;
+              const local = productName(p, lang);
+              return (
+                <li key={i} className="rounded-2xl border border-black/5 bg-[var(--l)] p-5">
+                  <span className="grid h-11 w-11 place-items-center rounded-xl bg-[var(--p)] text-white">
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <h3 className="mt-4 font-display text-lg font-bold">{local}</h3>
+                  {local !== p.name && <p className="text-sm text-black/50">{p.name}</p>}
+                  {p.note && <p className="mt-1.5 text-sm text-black/70">{p.note}</p>}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        {/* About + hours */}
+        <section className="bg-gray-50">
+          <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-2 md:py-20">
+            <div>
+              <h2 className="font-display text-3xl font-bold">{w.about}</h2>
+              <p className="mt-4 text-lg leading-relaxed text-black/75">{about}</p>
+              {b.extras && (
+                <ul className="mt-6 flex flex-wrap gap-3">
+                  {b.extras.map((x) => (
+                    <li key={x.url}>
+                      <a href={x.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--p)] underline-offset-4 hover:underline">
+                        {x.label} <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div className="rounded-2xl bg-white p-6 shadow-[0_8px_30px_-12px_rgba(31,35,40,0.18)]">
+              <h2 className="flex items-center gap-2 font-display text-2xl font-bold">
+                <Clock className="h-5 w-5 text-[var(--p)]" /> {w.hours}
+              </h2>
+              <table className="mt-4 w-full text-[15px]">
+                <tbody>
+                  {s.hours.map((d) => (
+                    <tr key={d.day} className={`border-b border-black/5 last:border-0 ${d.day === todayName ? "font-bold text-[var(--p)]" : ""}`}>
+                      <th scope="row" className="py-2.5 pr-4 text-left font-medium">{w.days[d.day]}</th>
+                      <td className="py-2.5 text-right">
+                        {d.closed || !d.periods.length
+                          ? w.closed
+                          : d.periods.map((p) => `${fmtTime(p.open, lang)}–${fmtTime(p.close, lang)}`).join(", ")}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        {/* Find us */}
+        <section className="mx-auto max-w-6xl px-4 py-14 md:py-20" aria-labelledby="find">
+          <h2 id="find" className="font-display text-3xl font-bold">{w.findUs}</h2>
+          <div className="mt-8 grid gap-6 md:grid-cols-[1fr_1.4fr]">
+            <ul className="space-y-4 text-[15px]">
+              <li className="flex gap-3">
+                <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[var(--p)]" />
+                <span>
+                  {b.address.lines.map((l) => (
+                    <span key={l} className="block">{l}</span>
+                  ))}
+                  <span className="block">{b.address.postcode}, {b.address.country}</span>
+                </span>
+              </li>
+              <li className="flex gap-3">
+                <Phone className="mt-0.5 h-5 w-5 shrink-0 text-[var(--p)]" />
+                <a href={telHref(s.phone, b.address.countryCode)} className="font-semibold hover:underline">{s.phone}</a>
+              </li>
+              {s.whatsapp && (
+                <li className="flex gap-3">
+                  <MessageCircle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--p)]" />
+                  <a href={waHref(s.whatsapp, b.address.countryCode)} target="_blank" rel="noopener noreferrer" className="font-semibold hover:underline">
+                    WhatsApp {s.whatsapp}
+                  </a>
+                </li>
+              )}
+              {s.email && (
+                <li className="flex gap-3">
+                  <Mail className="mt-0.5 h-5 w-5 shrink-0 text-[var(--p)]" />
+                  <a href={`mailto:${s.email}`} className="break-all font-semibold hover:underline">{s.email}</a>
+                </li>
+              )}
+              <li>
+                <a href={dirUrl} target="_blank" rel="noopener noreferrer" className={`${btn} bg-[var(--p)] text-white hover:brightness-110`}>
+                  <Navigation className="h-4 w-4" /> {w.directions}
+                </a>
+              </li>
+            </ul>
+            <div className="overflow-hidden rounded-2xl bg-gray-100">
+              {showMap ? (
+                <iframe
+                  title={`Map – ${b.name}`}
+                  src={`https://www.google.com/maps?q=${encodeURIComponent(b.mapQuery)}&output=embed`}
+                  className="h-full min-h-[340px] w-full border-0"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  allowFullScreen
+                />
+              ) : (
+                <div className="flex h-full min-h-[340px] flex-col items-center justify-center gap-4 p-6 text-center [background-image:radial-gradient(circle_at_1px_1px,rgba(31,35,40,0.12)_1px,transparent_0)] [background-size:18px_18px]">
+                  <span className="grid h-14 w-14 place-items-center rounded-full bg-[var(--p)] text-white shadow-lg">
+                    <MapPin className="h-7 w-7" />
+                  </span>
+                  <button type="button" onClick={() => setShowMap(true)} className={`${btn} bg-[var(--p)] text-white`}>
+                    {w.showMap}
+                  </button>
+                  <p className="max-w-xs text-xs text-black/60">{w.mapNote}</p>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="bg-[var(--d)] pb-24 text-white/80 sm:pb-0">
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 md:grid-cols-3">
+          <div>
+            <p className="font-display text-xl font-extrabold text-white">{b.name}</p>
+            {b.legalName && <p className="mt-1 text-sm">{b.legalName}</p>}
+            <p className="mt-3 text-sm">{[...b.address.lines, b.address.postcode].join(", ")}</p>
+          </div>
+          <div>
+            <p className="font-semibold text-white">{w.contact}</p>
+            <ul className="mt-3 space-y-1.5 text-sm">
+              <li><a className="hover:text-white" href={telHref(s.phone, b.address.countryCode)}>{s.phone}</a></li>
+              {s.email && <li><a className="break-all hover:text-white" href={`mailto:${s.email}`}>{s.email}</a></li>}
+              {b.socials.map((x) => (
+                <li key={x.url}>
+                  <a className="hover:text-white" href={x.url} target="_blank" rel="noopener noreferrer">{x.label}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div id="privacy">
+            <p className="font-semibold text-white">{w.privacy}</p>
+            <p className="mt-3 text-sm">{w.privacyText}</p>
+          </div>
+        </div>
+        <p className="border-t border-white/10 px-4 py-5 text-center text-xs text-white/50">
+          © {new Date().getFullYear()} {b.legalName ?? b.name}
+        </p>
+      </footer>
+
+      {/* Mobile call bar */}
+      <div className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t border-black/10 bg-white pb-[env(safe-area-inset-bottom)] sm:hidden">
+        <a href={telHref(s.phone, b.address.countryCode)} className="flex flex-col items-center gap-0.5 py-2.5 text-xs font-semibold text-[var(--p)]">
+          <Phone className="h-5 w-5" /> {w.call}
+        </a>
+        <a href={waHref(s.whatsapp || s.phone, b.address.countryCode)} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center gap-0.5 py-2.5 text-xs font-semibold text-[#128C4A]">
+          <MessageCircle className="h-5 w-5" /> WhatsApp
+        </a>
+        <a href={dirUrl} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center gap-0.5 py-2.5 text-xs font-semibold text-[var(--p)]">
+          <Navigation className="h-5 w-5" /> {w.directions}
+        </a>
+      </div>
+    </div>
+  );
+}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { CalendarDays, ExternalLink, ImagePlus, Loader2, Megaphone, Tag, Trash2, X } from "lucide-react";
 import { call, fmtDate } from "./api";
+import { LONDIS, type GoogleProfile } from "./profile";
 
 /** Admin: write, publish and delete posts on the shop's Google Business Profile. */
 
@@ -35,34 +36,6 @@ const BUTTONS: { key: string; label: string; needsUrl: boolean }[] = [
   { key: "SHOP", label: "Shop", needsUrl: true },
 ];
 
-const TEMPLATES: { label: string; kind: Kind; summary: string; title?: string }[] = [
-  {
-    label: "Weekly deals",
-    kind: "OFFER",
-    title: "This week's deals",
-    summary:
-      "Great deals in store this week at Londis Bath Lane! Pop in for [deal 1], [deal 2] and [deal 3]. While stocks last. 105 Bath Lane, Leicester LE3 5AU.",
-  },
-  {
-    label: "New in store",
-    kind: "STANDARD",
-    summary:
-      "New in at Londis Bath Lane: [product]. Come and try it — we're open 7 days, early till late. 105 Bath Lane, Leicester LE3 5AU.",
-  },
-  {
-    label: "Drinks for the weekend",
-    kind: "STANDARD",
-    summary:
-      "Weekend sorted 🍻 Cold beers, wines, spirits and soft drinks, plus snacks and party essentials at Londis Bath Lane. Open till 11pm. Challenge 25 applies.",
-  },
-  {
-    label: "Services",
-    kind: "STANDARD",
-    summary:
-      "Did you know? At Londis Bath Lane you can pay bills with PayPoint and Payzone, play the National Lottery, send and collect parcels and get cashback — all under one roof.",
-  },
-];
-
 const STATE: Record<string, { label: string; cls: string }> = {
   LIVE: { label: "Live", cls: "bg-brand-light text-brand-dark" },
   PROCESSING: { label: "Checking", cls: "bg-[#F39200]/15 text-[#9a5c00]" },
@@ -90,7 +63,7 @@ async function shrink(file: File): Promise<Blob> {
   );
 }
 
-function Composer({ onPosted }: { onPosted: () => void }) {
+function Composer({ onPosted, profile }: { onPosted: () => void; profile: GoogleProfile }) {
   const [kind, setKind] = useState<Kind>("STANDARD");
   const [summary, setSummary] = useState("");
   const [title, setTitle] = useState("");
@@ -114,7 +87,7 @@ function Composer({ onPosted }: { onPosted: () => void }) {
     setUploading(true);
     try {
       const blob = await shrink(file);
-      const res = await call<{ url: string }>("/google/post-image", {
+      const res = await call<{ url: string }>(`/google/post-image${profile.q}`, {
         method: "POST",
         body: blob,
         headers: { "Content-Type": "image/jpeg" },
@@ -142,7 +115,7 @@ function Composer({ onPosted }: { onPosted: () => void }) {
     if (!window.confirm("Publish this post on your Google profile? Customers will see it on Search and Maps.")) return;
     setBusy(true);
     try {
-      await call("/google/posts", {
+      await call(`/google/posts${profile.q}`, {
         method: "POST",
         body: JSON.stringify({
           kind,
@@ -192,7 +165,7 @@ function Composer({ onPosted }: { onPosted: () => void }) {
 
       <div className="mt-4 flex flex-wrap gap-2">
         <span className="self-center text-xs font-semibold text-ink/60">Start from:</span>
-        {TEMPLATES.map((t) => (
+        {profile.templates.map((t) => (
           <button
             key={t.label}
             type="button"
@@ -332,7 +305,7 @@ function Composer({ onPosted }: { onPosted: () => void }) {
   );
 }
 
-function PostCard({ p, onDeleted }: { p: Post; onDeleted: () => void }) {
+function PostCard({ p, onDeleted, q }: { p: Post; onDeleted: () => void; q: string }) {
   const [busy, setBusy] = useState(false);
   const st = STATE[p.state] ?? { label: p.state || "—", cls: "bg-ink/5 text-ink/60" };
   const kindLabel = KINDS.find((k) => k.key === p.kind)?.label ?? "Update";
@@ -341,7 +314,7 @@ function PostCard({ p, onDeleted }: { p: Post; onDeleted: () => void }) {
     if (!window.confirm("Delete this post from Google? This can't be undone.")) return;
     setBusy(true);
     try {
-      await call("/google/posts/delete", { method: "POST", body: JSON.stringify({ name: p.name }) });
+      await call(`/google/posts/delete${q}`, { method: "POST", body: JSON.stringify({ name: p.name }) });
       toast.success("Post deleted from Google.");
       onDeleted();
     } catch (e) {
@@ -388,12 +361,12 @@ function PostCard({ p, onDeleted }: { p: Post; onDeleted: () => void }) {
   );
 }
 
-export default function GooglePosts() {
+export default function GooglePosts({ profile = LONDIS }: { profile?: GoogleProfile }) {
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [error, setError] = useState("");
 
   const load = () =>
-    call<{ posts: Post[] }>("/google/posts")
+    call<{ posts: Post[] }>(`/google/posts${profile.q}`)
       .then((r) => {
         setPosts(r.posts);
         setError("");
@@ -401,12 +374,14 @@ export default function GooglePosts() {
       .catch((e: Error) => setError(e.message));
 
   useEffect(() => {
+    setPosts(null);
     load();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile.q]);
 
   return (
     <div className="space-y-6">
-      <Composer onPosted={load} />
+      <Composer onPosted={load} profile={profile} />
       <section>
         <h2 className="font-display text-xl font-bold">Your Google posts</h2>
         {error ? (
@@ -420,7 +395,7 @@ export default function GooglePosts() {
         ) : (
           <ul className="mt-3 space-y-3">
             {posts.map((p) => (
-              <PostCard key={p.name} p={p} onDeleted={() => setPosts((all) => all?.filter((x) => x.name !== p.name) ?? null)} />
+              <PostCard key={p.name} p={p} q={profile.q} onDeleted={() => setPosts((all) => all?.filter((x) => x.name !== p.name) ?? null)} />
             ))}
           </ul>
         )}

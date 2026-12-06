@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { exportJWK, generateKeyPair, SignJWT, type KeyLike } from "jose";
-import { requireAdmin, useLocalKeysForTesting } from "./access";
+import { identify, requireAdmin, requireBizAdmin, useLocalKeysForTesting } from "./access";
 import { onRequestPut } from "../api/admin/settings";
 import { site } from "../../src/config/site";
 
@@ -126,5 +126,52 @@ describe("Connect Google button (GET /api/admin/google/connect)", () => {
     const res = await worker.fetch(r, e);
     expect(res.status).toBe(302);
     expect(res.headers.get("location")).toContain("accounts.google.com");
+  });
+});
+
+describe("Business-only admins (SCOPED_ADMINS)", () => {
+  const NRP = "nrp.manager@example.com";
+  const scoped = () => env({ SCOPED_ADMINS: `nrp:${NRP}` });
+
+  it("lets a business admin into their own business only", async () => {
+    const t = await token({ email: NRP });
+    expect((await requireBizAdmin(req(t), scoped(), "nrp")).ok).toBe(true);
+    expect(await requireBizAdmin(req(t), scoped(), "western")).toMatchObject({ ok: false, status: 403 });
+  });
+
+  it("keeps business admins out of everything Londis", async () => {
+    const t = await token({ email: NRP });
+    expect(await requireAdmin(req(t), scoped())).toMatchObject({ ok: false, status: 403 });
+    const res = await onRequestPut({ request: req(t, { method: "PUT", body: "{}" }), env: scoped() });
+    expect(res.status).toBe(403);
+  });
+
+  it("full admins can manage every business", async () => {
+    const t = await token();
+    expect((await requireBizAdmin(req(t), scoped(), "nrp")).ok).toBe(true);
+    expect((await requireBizAdmin(req(t), scoped(), "western")).ok).toBe(true);
+  });
+
+  it("reports who is signed in and what they manage", async () => {
+    expect(await identify(req(await token({ email: NRP })), scoped())).toEqual({
+      ok: true,
+      email: NRP,
+      all: false,
+      businesses: ["nrp"],
+    });
+  });
+
+  it("only the business's own admin API is reachable for a business admin", async () => {
+    const worker = (await import("../index")).default as { fetch: (r: Request, e: unknown) => Promise<Response> };
+    const t = await token({ email: NRP });
+    const get = (path: string) =>
+      worker.fetch(new Request(`https://friendsfood.co.uk${path}`, { headers: { "cf-access-jwt-assertion": t } }), scoped());
+    expect((await get("/api/admin/biz?b=nrp")).status).toBe(200);
+    expect((await get("/api/admin/biz?b=western")).status).toBe(403);
+    expect((await get("/api/admin/candidates")).status).toBe(403);
+    expect((await get("/api/admin/settings")).status).toBe(403);
+    expect((await get("/api/admin/google/posts")).status).toBe(403);
+    const me = await (await get("/api/admin/me")).json();
+    expect(me).toMatchObject({ email: NRP, all: false, businesses: ["nrp"] });
   });
 });

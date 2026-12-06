@@ -21,6 +21,9 @@ if ("serviceWorker" in navigator) {
     .catch(() => {});
 }
 
+// Western Local / NRP Agro addresses: any page that isn't theirs goes back to their home page
+if (/^(western|nrp)\./.test(location.hostname)) location.replace("/");
+
 // VITE_HASH_ROUTER=1 is used for static previews that cannot rewrite URLs
 const Router = import.meta.env.VITE_HASH_ROUTER ? HashRouter : BrowserRouter;
 

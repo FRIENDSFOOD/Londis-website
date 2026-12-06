@@ -8,6 +8,8 @@ import Visitors from "./admin/Visitors";
 import Reviews from "./admin/Reviews";
 import GooglePosts from "./admin/GooglePosts";
 import GoogleSync, { useGoogleStatus } from "./admin/GoogleSync";
+import BizAdmin, { BizSwitcher } from "./admin/BizAdmin";
+import { isBizId } from "@/config/businesses";
 import { toast } from "sonner";
 import {
   ArrowDown,
@@ -67,6 +69,7 @@ const SECTIONS: { key: Section; label: string; short: string; icon: typeof Clock
 export default function Admin() {
   const [status, setStatus] = useState<Status>("checking");
   const [email, setEmail] = useState("");
+  const [businesses, setBusinesses] = useState<string[]>(["londis"]);
   const [params, setParams] = useSearchParams();
   const [collapsed, setCollapsed] = useState(() => {
     try {
@@ -137,10 +140,11 @@ export default function Admin() {
   }, []);
 
   useEffect(() => {
-    api<{ email?: string; error?: string }>("/me")
+    api<{ email?: string; error?: string; businesses?: string[] }>("/me")
       .then(({ status: code, body }) => {
         if (code === 200 && body?.email) {
           setEmail(body.email);
+          if (body.businesses?.length) setBusinesses(body.businesses);
           setStatus("ok");
         } else if (!body) setStatus("unavailable");
         else if (code === 401) setStatus("signed-out");
@@ -166,6 +170,16 @@ export default function Admin() {
         </main>
       </div>
     );
+
+  // Which business is open: ?b=western / ?b=nrp, else Londis (business-only admins always get their own)
+  const wanted = params.get("b") ?? "londis";
+  const current = businesses.includes(wanted) ? wanted : businesses[0];
+  const switchTo = (b: string) => {
+    setParams(b === "londis" ? {} : { b });
+    window.scrollTo({ top: 0 });
+  };
+  if (isBizId(current))
+    return <BizAdmin biz={current} email={email} options={businesses} onSwitch={switchTo} />;
 
   const initials = email.slice(0, 2).toUpperCase();
 
@@ -199,6 +213,9 @@ export default function Admin() {
             {collapsed ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
           </button>
         </div>
+        {!collapsed && (
+          <BizSwitcher value="londis" options={businesses} onChange={switchTo} className="mb-4 px-3" />
+        )}
         <nav className="flex-1 space-y-1 px-3" aria-label="Admin sections">
           {SECTIONS.map(({ key, label, icon: Icon }) => (
             <button
@@ -282,6 +299,7 @@ export default function Admin() {
               </a>
             </span>
           </div>
+          <BizSwitcher value="londis" options={businesses} onChange={switchTo} className="px-4 pb-2" />
         </header>
 
         {/* Bottom tabs (mobile / installed app) */}

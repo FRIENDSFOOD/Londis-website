@@ -16,15 +16,37 @@ export function useLocalKeysForTesting(teamDomain: string, keys: JSONWebKeySet) 
 }
 
 export type AccessResult = { ok: true; email: string } | { ok: false; status: 401 | 403 | 500; error: string };
+export type Identity =
+  | { ok: true; email: string; all: boolean; businesses: string[] }
+  | { ok: false; status: 401 | 403 | 500; error: string };
 
-export async function requireAdmin(request: Request, env: Env): Promise<AccessResult> {
-  const team = (env.ACCESS_TEAM_DOMAIN || "").trim();
-  const aud = (env.ACCESS_AUD || "").trim();
-  const allowed = (env.ADMIN_EMAILS || "")
+const list = (v: string | undefined) =>
+  (v || "")
     .split(",")
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean);
-  if (!team || !aud || !allowed.length) return { ok: false, status: 500, error: "Admin login is not configured yet" };
+
+/**
+ * Business-only admins, e.g. SCOPED_ADMINS = "nrp:person@example.com, western:other@example.com".
+ * They can only see and change their own business; everything else needs a full admin (ADMIN_EMAILS).
+ */
+export function scopedAdmins(env: Env): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  for (const entry of list(env.SCOPED_ADMINS)) {
+    const [biz, email] = entry.split(":").map((x) => x.trim());
+    if (!biz || !email) continue;
+    out.set(email, [...(out.get(email) ?? []), biz]);
+  }
+  return out;
+}
+
+/** Who is signed in, and what they may manage. Fails closed. */
+export async function identify(request: Request, env: Env): Promise<Identity> {
+  const team = (env.ACCESS_TEAM_DOMAIN || "").trim();
+  const aud = (env.ACCESS_AUD || "").trim();
+  const full = list(env.ADMIN_EMAILS);
+  const scoped = scopedAdmins(env);
+  if (!team || !aud || !full.length) return { ok: false, status: 500, error: "Admin login is not configured yet" };
 
   const token = request.headers.get("cf-access-jwt-assertion");
   if (!token) return { ok: false, status: 401, error: "Please sign in" };
@@ -38,9 +60,26 @@ export async function requireAdmin(request: Request, env: Env): Promise<AccessRe
   try {
     const { payload } = await jwtVerify(token, jwks, { issuer, audience: aud });
     const email = typeof payload.email === "string" ? payload.email.toLowerCase() : "";
-    if (!email || !allowed.includes(email)) return { ok: false, status: 403, error: "This account is not an admin" };
-    return { ok: true, email };
+    if (email && full.includes(email)) return { ok: true, email, all: true, businesses: [] };
+    if (email && scoped.has(email)) return { ok: true, email, all: false, businesses: scoped.get(email)! };
+    return { ok: false, status: 403, error: "This account is not an admin" };
   } catch {
     return { ok: false, status: 401, error: "Your sign-in has expired — please sign in again" };
   }
+}
+
+/** Full admins only (everything Londis, plus all businesses). */
+export async function requireAdmin(request: Request, env: Env): Promise<AccessResult> {
+  const id = await identify(request, env);
+  if (!id.ok) return id;
+  if (!id.all) return { ok: false, status: 403, error: "This account can only manage its own business" };
+  return { ok: true, email: id.email };
+}
+
+/** Full admins, or an admin of this one business. */
+export async function requireBizAdmin(request: Request, env: Env, biz: string): Promise<AccessResult> {
+  const id = await identify(request, env);
+  if (!id.ok) return id;
+  if (!id.all && !id.businesses.includes(biz)) return { ok: false, status: 403, error: "Not allowed for this business" };
+  return { ok: true, email: id.email };
 }

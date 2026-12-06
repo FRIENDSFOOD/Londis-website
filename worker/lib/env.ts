@@ -10,6 +10,8 @@ export interface Env {
   ACCESS_AUD: string;
   /** Comma-separated list of emails allowed to save changes. */
   ADMIN_EMAILS: string;
+  /** Admins limited to one business, e.g. "nrp:person@example.com" (comma-separated). */
+  SCOPED_ADMINS?: string;
   /** Cloudflare Email Service binding, locked to the shop inbox in wrangler.toml. */
   EMAIL?: SendEmail;
   /** Per-visitor limit for the contact/careers forms. */
