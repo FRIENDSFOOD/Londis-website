@@ -40,7 +40,7 @@ import {
 } from "@/config/businesses";
 import { fmtTime, WORDS } from "./i18n";
 import { ShopArt } from "./HeroArt";
-import { NrpHeroArt, NrpShopArt, ProductArt, StepArt, hasProductArt } from "./NrpArt";
+import { NrpShopArt, ProductArt, StepArt, hasProductArt } from "./NrpArt";
 
 const ICONS: Record<string, typeof Star> = {
   basket: ShoppingBasket,
@@ -202,15 +202,89 @@ export default function BizSite({ id }: { id: BizId }) {
 
       <main id="top">
         {/* Hero */}
-        <section className="relative overflow-hidden bg-[var(--d)] text-white">
-          <div
-            aria-hidden
-            className="absolute inset-0 opacity-[0.08] [background-image:radial-gradient(circle_at_1px_1px,#fff_1px,transparent_0)] [background-size:22px_22px]"
-          />
-          {fields && (
-            <div aria-hidden className="absolute -right-40 -top-40 h-96 w-96 rounded-full bg-[var(--p)]/40 blur-3xl" />
-          )}
-          <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-14 md:grid-cols-[1.1fr_1fr] md:py-24">
+        {fields ? (
+          <section className="relative isolate overflow-hidden bg-[var(--d)] text-white" aria-label={b.name}>
+            <picture>
+              <source media="(max-width: 767px)" srcSet="/sites/nrp/hero/paddy-768.webp" type="image/webp" />
+              <source
+                media="(min-width: 768px)"
+                srcSet="/sites/nrp/hero/paddy-1280.webp 1280w, /sites/nrp/hero/paddy-1920.webp 1920w"
+                sizes="100vw"
+                type="image/webp"
+              />
+              <img
+                src="/sites/nrp/hero/paddy-1920.webp"
+                alt=""
+                aria-hidden="true"
+                width={1920}
+                height={992}
+                fetchPriority="high"
+                decoding="async"
+                className="absolute inset-0 -z-20 h-full w-full object-cover object-[60%_center] md:object-center"
+              />
+            </picture>
+            {/* forest-green overlay: darkest on the left, lighter to the right */}
+            <div
+              aria-hidden
+              className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(9,30,17,0.78)_0%,rgba(9,30,17,0.66)_55%,rgba(9,30,17,0.86)_100%)] md:bg-[linear-gradient(90deg,rgba(8,27,15,0.9)_0%,rgba(10,34,19,0.76)_36%,rgba(14,42,25,0.42)_66%,rgba(14,42,25,0.14)_100%)]"
+            />
+            <div
+              aria-hidden
+              className="absolute inset-x-0 bottom-0 -z-10 h-32 bg-gradient-to-t from-[rgba(8,27,15,0.55)] to-transparent"
+            />
+            <div className="mx-auto flex min-h-[560px] max-w-6xl items-center px-4 py-16 md:min-h-[620px] md:py-24 lg:min-h-[660px]">
+              <div className="max-w-2xl [&>h1]:[text-shadow:0_2px_24px_rgba(0,0,0,0.35)] [&>p]:[text-shadow:0_1px_12px_rgba(0,0,0,0.4)]">
+                <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-sm font-medium">
+                  <span className={`h-2.5 w-2.5 rounded-full ${status.open ? "bg-emerald-400" : "bg-red-400"}`} />
+                  {statusText}
+                </p>
+                <h1 className="mt-5 max-w-3xl font-display text-4xl font-extrabold leading-tight md:text-6xl">
+                  {b.name}
+                  {b.subName && (
+                    <span
+                      lang="en"
+                      className="mt-2 block font-sans text-sm font-medium uppercase tracking-[0.28em] text-white/75 md:text-base"
+                    >
+                      {b.subName}
+                    </span>
+                  )}
+                </h1>
+                <p className="mt-3 max-w-2xl text-lg text-white/80 md:text-xl">{tagline}</p>
+                <p className="mt-2 flex items-center gap-2 text-white/70">
+                  <MapPin className="h-4 w-4 shrink-0" /> {[...b.address.lines, b.address.postcode].join(", ")}
+                </p>
+                <div className="mt-8 flex flex-wrap gap-3">
+                  <a
+                    href={telHref(s.phone, b.address.countryCode)}
+                    className={`${btn} bg-white text-[var(--d)] hover:bg-white/90`}
+                  >
+                    <Phone className="h-4 w-4" /> {w.call} {s.phone}
+                  </a>
+                  {s.whatsapp && (
+                    <a
+                      href={wa}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`${btn} bg-[#25D366] text-[#0B2E1A] hover:brightness-95`}
+                    >
+                      <MessageCircle className="h-4 w-4" /> WhatsApp
+                    </a>
+                  )}
+                  <a
+                    href={dirUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`${btn} border-2 border-white/70 text-white hover:bg-white hover:text-[var(--d)]`}
+                  >
+                    <Navigation className="h-4 w-4" /> {w.directions}
+                  </a>
+                </div>
+              </div>
+            </div>
+          </section>
+        ) : (
+          <section className="relative overflow-hidden bg-[var(--d)] text-white">
+            <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-14 md:grid-cols-[1.1fr_1fr] md:py-24">
             <div>
               <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-sm font-medium">
                 <span className={`h-2.5 w-2.5 rounded-full ${status.open ? "bg-emerald-400" : "bg-red-400"}`} />
@@ -258,36 +332,11 @@ export default function BizSite({ id }: { id: BizId }) {
                 </a>
               </div>
             </div>
-            {fields ? (
-              <div className="relative mx-auto w-full max-w-md md:max-w-none">
-                <NrpHeroArt className="relative block w-full lg:-mr-6 lg:w-[calc(100%+3rem)] lg:max-w-none" />
-                {(["sprout", "sack", "spray"] as const).map((icon, i) => {
-                  const p = s.products.find((x) => x.icon === icon);
-                  if (!p) return null;
-                  const pos = [
-                    "-left-3 top-6 md:-left-8",
-                    "-right-1 top-1/3 xl:-right-6",
-                    "-bottom-5 left-8 md:left-14",
-                  ][i];
-                  return (
-                    <div
-                      key={icon}
-                      aria-hidden
-                      className={`absolute ${pos} flex items-center gap-2 rounded-2xl bg-white py-1.5 pl-1.5 pr-3.5 text-[var(--d)] shadow-[0_12px_30px_-10px_rgba(0,0,0,0.45)] ring-1 ring-black/5`}
-                    >
-                      <span className="grid h-10 w-10 place-items-center rounded-xl bg-[var(--l)]">
-                        <ProductArt icon={icon} className="h-9 w-9" />
-                      </span>
-                      <span className="font-display text-sm font-bold">{productName(p, lang)}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
               <ShopArt className="w-full max-w-md justify-self-center drop-shadow-2xl md:max-w-none" />
-            )}
           </div>
-        </section>
+          </section>
+        )}
+
 
         {/* Why choose us */}
         <section className="border-b border-black/5 bg-[var(--l)]" aria-labelledby="why">
