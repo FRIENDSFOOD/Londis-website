@@ -18,6 +18,7 @@ import * as google from "./api/admin/google";
 import { RETENTION_DAYS } from "./lib/careers";
 import { json, SETTINGS_KEY, type Env, type Handler, type StoredSettings } from "./lib/env";
 import { shopJsonLd } from "./lib/seo";
+import { kvPostImage } from "./lib/google";
 import { londonDay } from "./lib/visits";
 import { site, type DayHours, type SeasonalHours } from "../src/config/site";
 
@@ -63,6 +64,27 @@ const routes: [string, Route][] = [
   ["/api/admin/google/reviews", { GET: google.reviewsList }],
   ["/api/admin/google/reply", { POST: google.reviewReply }],
   ["/api/admin/google/disconnect", { POST: google.disconnect }],
+  ["/api/admin/google/posts", { GET: google.postsList, POST: google.postCreate }],
+  ["/api/admin/google/posts/delete", { POST: google.postDelete }],
+  ["/api/admin/google/post-image", { POST: google.postImageUpload }],
+  [
+    "/api/post-image",
+    {
+      // Public on purpose: Google downloads post photos from here. Ids are random UUIDs; files expire after 30 days.
+      GET: async ({ request, env }) => {
+        const id = new URL(request.url).searchParams.get("id") ?? "";
+        if (!/^[0-9a-f-]{36}$/.test(id)) return json({ error: "Not found" }, 404);
+        const { value, metadata } = await env.SETTINGS.getWithMetadata<{ type?: string }>(kvPostImage(id), "arrayBuffer");
+        if (!value) return json({ error: "Not found" }, 404);
+        return new Response(value, {
+          headers: {
+            "content-type": metadata?.type === "image/png" ? "image/png" : "image/jpeg",
+            "cache-control": "public, max-age=86400",
+          },
+        });
+      },
+    },
+  ],
   ["/api/admin/vacancies/:id", { PUT: adminCareers.updateVacancy, DELETE: adminCareers.deleteVacancy }],
 ];
 

@@ -6,6 +6,7 @@ import Overview, { type Section } from "./admin/Overview";
 import Security from "./admin/Security";
 import Visitors from "./admin/Visitors";
 import Reviews from "./admin/Reviews";
+import GooglePosts from "./admin/GooglePosts";
 import GoogleSync, { useGoogleStatus } from "./admin/GoogleSync";
 import { toast } from "sonner";
 import {
@@ -56,7 +57,7 @@ const todayISO = () => new Date().toISOString().slice(0, 10);
 const SECTIONS: { key: Section; label: string; short: string; icon: typeof Clock }[] = [
   { key: "overview", label: "Overview", short: "Home", icon: LayoutDashboard },
   { key: "visitors", label: "Visitors & Google", short: "Visitors", icon: BarChart3 },
-  { key: "reviews", label: "Google reviews", short: "Reviews", icon: Star },
+  { key: "reviews", label: "Google posts & reviews", short: "Google", icon: Star },
   { key: "hours", label: "Hours & services", short: "Hours", icon: Clock },
   { key: "candidates", label: "Candidates", short: "People", icon: Users },
   { key: "roles", label: "Job roles", short: "Roles", icon: Briefcase },
@@ -308,7 +309,12 @@ export default function Admin() {
           {section === "roles" && <Roles />}
           {section === "security" && <Security email={email} />}
           {section === "visitors" && <Visitors />}
-          {section === "reviews" && <Reviews />}
+          {section === "reviews" && (
+            <div className="space-y-10">
+              <GooglePosts />
+              <Reviews />
+            </div>
+          )}
         </main>
       </div>
     </div>

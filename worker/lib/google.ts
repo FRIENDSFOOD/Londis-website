@@ -203,3 +203,121 @@ export function toInsightDays(body: PerfResponse): InsightDay[] {
       }
   return [...days.values()].sort((a, b) => a.day.localeCompare(b.day));
 }
+
+/* ---------- Google posts (Business Profile "updates") ---------- */
+
+export const POST_BUTTONS = ["NONE", "CALL", "LEARN_MORE", "ORDER", "SHOP", "BOOK", "SIGN_UP"] as const;
+export type PostButton = (typeof POST_BUTTONS)[number];
+export type PostKind = "STANDARD" | "OFFER" | "EVENT";
+
+export type PostInput = {
+  kind?: string;
+  summary?: string;
+  button?: string;
+  url?: string;
+  title?: string; // offer / event title
+  start?: string; // YYYY-MM-DD (offer / event)
+  end?: string;
+  coupon?: string;
+  terms?: string;
+  imageUrl?: string;
+};
+
+const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
+const toGDate = (d: string) => {
+  const m = ISO_DAY.exec(d)!;
+  return { year: +m[1], month: +m[2], day: +m[3] };
+};
+const httpsUrl = (u: string) => {
+  try {
+    const x = new URL(u);
+    return x.protocol === "https:" ? x.toString() : null;
+  } catch {
+    return null;
+  }
+};
+
+/** Validates an admin form and builds the Google v4 LocalPost body. Throws a friendly message on bad input. */
+export function buildLocalPost(input: PostInput, todayIso: string) {
+  const kind = (["STANDARD", "OFFER", "EVENT"].includes(String(input.kind)) ? input.kind : "STANDARD") as PostKind;
+  const summary = String(input.summary ?? "").trim();
+  if (!summary) throw new Error("Write some text for the post.");
+  if (summary.length > 1500) throw new Error("Post text is too long (max 1,500 characters).");
+  if (/(\+44|\b0)\s?\d{3,4}\s?\d{3}\s?\d{3,4}\b/.test(summary))
+    throw new Error("Google rejects posts with phone numbers in the text — use the “Call now” button instead.");
+
+  const post: Record<string, unknown> = { languageCode: "en-GB", summary, topicType: kind };
+
+  const button = (POST_BUTTONS as readonly string[]).includes(String(input.button)) ? (input.button as PostButton) : "NONE";
+  if (button === "CALL") post.callToAction = { actionType: "CALL" };
+  else if (button !== "NONE") {
+    const url = httpsUrl(String(input.url ?? "").trim());
+    if (!url) throw new Error("The button needs a web link starting with https://");
+    post.callToAction = { actionType: button, url };
+  }
+
+  if (kind !== "STANDARD") {
+    const title = String(input.title ?? "").trim();
+    if (!title) throw new Error(kind === "OFFER" ? "Give the offer a title." : "Give the event a title.");
+    if (title.length > 58) throw new Error("Title is too long (max 58 characters).");
+    const start = String(input.start ?? "");
+    const end = String(input.end ?? "");
+    if (!ISO_DAY.test(start) || !ISO_DAY.test(end)) throw new Error("Choose a start and end date.");
+    if (end < start) throw new Error("The end date is before the start date.");
+    if (end < todayIso) throw new Error("The end date has already passed.");
+    post.event = { title, schedule: { startDate: toGDate(start), endDate: toGDate(end) } };
+    if (kind === "OFFER") {
+      const coupon = String(input.coupon ?? "").trim().slice(0, 58);
+      const terms = String(input.terms ?? "").trim().slice(0, 5000);
+      if (coupon || terms) post.offer = { ...(coupon && { couponCode: coupon }), ...(terms && { termsConditions: terms }) };
+    }
+  }
+
+  if (input.imageUrl) {
+    const img = httpsUrl(String(input.imageUrl));
+    if (!img) throw new Error("Bad image link.");
+    post.media = [{ mediaFormat: "PHOTO", sourceUrl: img }];
+  }
+  return post;
+}
+
+type GDateOpt = { year?: number; month?: number; day?: number };
+export type RawLocalPost = {
+  name: string;
+  summary?: string;
+  topicType?: string;
+  state?: string;
+  createTime?: string;
+  searchUrl?: string;
+  callToAction?: { actionType?: string; url?: string };
+  event?: { title?: string; schedule?: { startDate?: GDateOpt; endDate?: GDateOpt } };
+  offer?: { couponCode?: string };
+  media?: { googleUrl?: string; sourceUrl?: string }[];
+};
+const fromGDate = (d?: GDateOpt) =>
+  d?.year ? `${d.year}-${String(d.month).padStart(2, "0")}-${String(d.day).padStart(2, "0")}` : "";
+
+export function toAdminPosts(posts: RawLocalPost[] = []) {
+  return posts.map((p) => ({
+    name: p.name,
+    kind: p.topicType ?? "STANDARD",
+    summary: p.summary ?? "",
+    state: p.state ?? "",
+    created: p.createTime ?? "",
+    link: p.searchUrl ?? "",
+    button: p.callToAction?.actionType ?? "",
+    title: p.event?.title ?? "",
+    start: fromGDate(p.event?.schedule?.startDate),
+    end: fromGDate(p.event?.schedule?.endDate),
+    coupon: p.offer?.couponCode ?? "",
+    image: p.media?.[0]?.googleUrl ?? "",
+  }));
+}
+
+/** Only real JPEG / PNG files are accepted for post photos. */
+export function sniffImage(b: Uint8Array): "image/jpeg" | "image/png" | null {
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
+  if (b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "image/png";
+  return null;
+}
+export const kvPostImage = (id: string) => `google:postimg:${id}`;

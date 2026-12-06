@@ -15,6 +15,12 @@ import {
   londonToday,
   toRegularHours,
   toSpecialHours,
+  buildLocalPost,
+  toAdminPosts,
+  sniffImage,
+  kvPostImage,
+  type PostInput,
+  type RawLocalPost,
 } from "../../lib/google";
 
 /** Admin: connect the shop's Google Business Profile and push opening hours to it. */
@@ -442,4 +448,74 @@ export const reviewReply = admin(async ({ request, env }) => {
   if (!res.ok) return json({ error: await googleError(res) }, 502);
   await env.SETTINGS.delete(KV_GOOGLE_REVIEWS);
   return json({ ok: true });
+});
+
+/* ---------- Google posts ---------- */
+
+const NOT_CONNECTED = () => json({ error: "Connect Google on the Hours page first." }, 409);
+async function postsSetup(env: Env) {
+  const conn = await env.SETTINGS.get<Connection>(KV_GOOGLE, "json");
+  return configured(env) && conn?.location ? reviewsBase(env, conn) : null;
+}
+
+/** Latest posts on the shop's Google profile. */
+export const postsList = admin(async ({ env }) => {
+  const ctx = await postsSetup(env);
+  if (!ctx) return NOT_CONNECTED();
+  const res = await fetch(`${V4}/${ctx.base}/localPosts?pageSize=20`, {
+    headers: { authorization: `Bearer ${ctx.token}` },
+  });
+  if (!res.ok) return json({ error: await googleError(res) }, 502);
+  const b = (await res.json()) as { localPosts?: RawLocalPost[] };
+  return json({ posts: toAdminPosts(b.localPosts) });
+});
+
+/** Publishes a new post (update, offer or event) on Google. */
+export const postCreate = admin(async ({ request, env }) => {
+  const ctx = await postsSetup(env);
+  if (!ctx) return NOT_CONNECTED();
+  const input = (await request.json().catch(() => ({}))) as PostInput;
+  if (input.imageUrl) {
+    // Only photos uploaded through the admin (served from our own domain) can be attached.
+    const origin = new URL(request.url).origin;
+    if (!String(input.imageUrl).startsWith(`${origin}/api/post-image?id=`)) return json({ error: "Bad image link." }, 422);
+  }
+  let body;
+  try {
+    body = buildLocalPost(input, londonToday());
+  } catch (e) {
+    return json({ error: (e as Error).message }, 422);
+  }
+  const res = await fetch(`${V4}/${ctx.base}/localPosts`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${ctx.token}`, "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) return json({ error: await googleError(res) }, 502);
+  const post = (await res.json()) as RawLocalPost;
+  return json({ ok: true, post: toAdminPosts([post])[0] });
+});
+
+/** Deletes one post from Google. */
+export const postDelete = admin(async ({ request, env }) => {
+  const ctx = await postsSetup(env);
+  if (!ctx) return NOT_CONNECTED();
+  const { name } = (await request.json().catch(() => ({}))) as { name?: string };
+  const n = String(name ?? "");
+  if (!n.startsWith(`${ctx.base}/localPosts/`) || !/^[\w/-]+$/.test(n)) return json({ error: "Unknown post" }, 422);
+  const res = await fetch(`${V4}/${n}`, { method: "DELETE", headers: { authorization: `Bearer ${ctx.token}` } });
+  if (!res.ok && res.status !== 404) return json({ error: await googleError(res) }, 502);
+  return json({ ok: true });
+});
+
+/** Uploads a photo for a post. Kept 30 days at a public, unguessable link so Google can fetch it. */
+export const postImageUpload = admin(async ({ request, env }) => {
+  const buf = new Uint8Array(await request.arrayBuffer());
+  if (buf.length < 10_240) return json({ error: "Photo is too small — use a photo at least 250 × 250 pixels." }, 422);
+  if (buf.length > 5 * 1024 * 1024) return json({ error: "Photo is too big (max 5 MB)." }, 422);
+  const type = sniffImage(buf);
+  if (!type) return json({ error: "Use a JPG or PNG photo." }, 422);
+  const id = crypto.randomUUID();
+  await env.SETTINGS.put(kvPostImage(id), buf, { expirationTtl: 30 * 86400, metadata: { type } });
+  return json({ url: `${new URL(request.url).origin}/api/post-image?id=${id}` });
 });
