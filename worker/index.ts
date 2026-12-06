@@ -149,6 +149,34 @@ export default {
       });
     }
 
+    // Admin pages: serve them as the "Londis Admin" app, so "Add to Home Screen" installs the admin,
+    // not the shop website. (Cloudflare Access has already checked the login before this runs.)
+    if ((pathname === "/admin" || pathname.startsWith("/admin/")) && request.method === "GET") {
+      const res = await env.ASSETS.fetch(request);
+      if (!(res.headers.get("content-type") || "").includes("text/html")) return res;
+      const out = new HTMLRewriter()
+        .on('link[rel="manifest"]', { element: (e) => void e.setAttribute("href", "/admin-app/manifest.webmanifest") })
+        .on('link[rel="apple-touch-icon"]', { element: (e) => void e.setAttribute("href", "/admin-app/apple-touch-icon.png") })
+        .on('meta[name="theme-color"]', { element: (e) => void e.setAttribute("content", "#0F3B22") })
+        .on("title", { element: (e) => void e.setInnerContent("Londis Admin") })
+        .on("head", {
+          element: (e) =>
+            void e.append(
+              '<meta name="robots" content="noindex, nofollow">' +
+                '<meta name="apple-mobile-web-app-title" content="Londis Admin">' +
+                '<meta name="apple-mobile-web-app-capable" content="yes">' +
+                '<meta name="mobile-web-app-capable" content="yes">' +
+                '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">',
+              { html: true },
+            ),
+        })
+        .transform(res);
+      const r = new Response(out.body, out);
+      r.headers.set("cache-control", "no-store");
+      r.headers.set("x-robots-tag", "noindex, nofollow");
+      return r;
+    }
+
     // Home page: give Google the live opening hours (as saved in admin) in the page's structured data.
     if (pathname === "/" && request.method === "GET") {
       const res = await env.ASSETS.fetch(request);

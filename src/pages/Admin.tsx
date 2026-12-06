@@ -105,8 +105,18 @@ export default function Admin() {
       tags.push(el);
     };
     add("meta", { name: "robots", content: "noindex, nofollow" });
-    add("link", { rel: "manifest", href: "/admin-app/manifest.webmanifest" });
-    add("link", { rel: "apple-touch-icon", href: "/admin-app/apple-touch-icon.png" });
+    // Point the page's own manifest/icon links at the admin app (the server already does this for /admin;
+    // this covers arriving here by clicking a link inside the website).
+    const swaps: [HTMLLinkElement, string][] = [];
+    const swap = (sel: string, href: string, rel: string) => {
+      const el = document.querySelector<HTMLLinkElement>(sel);
+      if (el) {
+        swaps.push([el, el.getAttribute("href") ?? ""]);
+        el.setAttribute("href", href);
+      } else add("link", { rel, href });
+    };
+    swap('link[rel="manifest"]', "/admin-app/manifest.webmanifest", "manifest");
+    swap('link[rel="apple-touch-icon"]', "/admin-app/apple-touch-icon.png", "apple-touch-icon");
     add("meta", { name: "apple-mobile-web-app-title", content: "Londis Admin" });
     add("meta", { name: "apple-mobile-web-app-capable", content: "yes" });
     add("meta", { name: "mobile-web-app-capable", content: "yes" });
@@ -120,6 +130,7 @@ export default function Admin() {
     document.title = "Londis Admin";
     return () => {
       tags.forEach((t) => t.remove());
+      swaps.forEach(([el, href]) => el.setAttribute("href", href));
       if (theme && prevTheme) theme.content = prevTheme;
       document.title = prevTitle;
     };

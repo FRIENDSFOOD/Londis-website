@@ -10,7 +10,7 @@ compatibility_date = "2026-11-01"
 directory = "./dist"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
-run_worker_first = ["/api/*", "/", "/review", "/review/"]
+run_worker_first = ["/api/*", "/", "/review", "/review/", "/admin", "/admin/*"]
 
 # Storage for the live hours, seasonal hours and services (edited at /admin)
 [[kv_namespaces]]
