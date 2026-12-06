@@ -55,6 +55,10 @@ export type BizInfo = {
   hosts: string[];
   /** The address to share and to link to from the admin. */
   publicUrl: string;
+  /** Small line under the name in the hero (e.g. the trading family name). */
+  subName?: string;
+  /** Credit line under the copyright. */
+  poweredBy?: string;
   address: { lines: string[]; postcode: string; country: string; countryCode: string };
   mapQuery: string;
   /** Google Maps listing (also where /review on this site goes). */
@@ -188,6 +192,8 @@ export const BUSINESSES: Record<BizId, BizInfo> = {
     careers: false,
     fsa: false,
     heroArt: "fields",
+    subName: "NAVARATNAM & SON’S",
+    poweredBy: "Powered by Puvana Tech & Design",
     waText: {
       en: "Hello NRP Agro Chemicals, I'd like to ask about ",
       ta: "வணக்கம் NRP Agro Chemicals, நான் இது பற்றிக் கேட்க விரும்புகிறேன்: ",

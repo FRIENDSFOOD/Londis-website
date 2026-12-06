@@ -53,13 +53,23 @@ function Stalk({ x, y, h, lean = 1 }: { x: number; y: number; h: number; lean?: 
   );
 }
 
+const BLEND = {
+  maskImage:
+    "linear-gradient(to right, transparent 0%, transparent 3%, #000 28%, #000 84%, transparent 98%), linear-gradient(to bottom, transparent 0%, transparent 3%, #000 24%, #000 76%, transparent 97%)",
+  WebkitMaskImage:
+    "linear-gradient(to right, transparent 0%, transparent 3%, #000 28%, #000 84%, transparent 98%), linear-gradient(to bottom, transparent 0%, transparent 3%, #000 24%, #000 76%, transparent 97%)",
+  maskComposite: "intersect",
+  WebkitMaskComposite: "source-in",
+} as const;
+
 export function NrpHeroArt({ className = "" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 520 440" className={className} aria-hidden="true">
+    <svg viewBox="0 0 520 440" className={className} style={BLEND} aria-hidden="true">
       <defs>
         <linearGradient id="nrp-sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#1C5A4A" />
-          <stop offset="0.55" stopColor="#7FA77A" />
+          <stop offset="0" stopColor="#0E2A19" />
+          <stop offset="0.2" stopColor="#163F2C" />
+          <stop offset="0.55" stopColor="#6F9A6C" />
           <stop offset="0.85" stopColor="#F3D08A" />
           <stop offset="1" stopColor="#FBE3A6" />
         </linearGradient>
@@ -89,11 +99,8 @@ export function NrpHeroArt({ className = "" }: { className?: string }) {
           <stop offset="0.6" stopColor="#FFF1C4" stopOpacity="0.85" />
           <stop offset="1" stopColor="#FFE9A8" stopOpacity="0.2" />
         </linearGradient>
-        <clipPath id="nrp-clip">
-          <rect width="520" height="440" rx="40" />
-        </clipPath>
       </defs>
-      <g clipPath="url(#nrp-clip)">
+      <g>
         <rect width="520" height="440" fill="url(#nrp-sky)" />
         {/* sun low on the horizon */}
         <circle cx="352" cy="196" r="120" fill="url(#nrp-glow)" />

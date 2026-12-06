@@ -186,9 +186,10 @@ export default function BizSite({ id }: { id: BizId }) {
             )}
             <a
               href={telHref(s.phone, b.address.countryCode)}
-              className={`${btn} hidden bg-[var(--p)] py-2 text-white sm:inline-flex`}
+              aria-label={`${w.call} ${s.phone}`}
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--p)] px-3 py-2 text-xs font-semibold text-white transition hover:brightness-110 sm:px-4 sm:text-sm"
             >
-              <Phone className="h-4 w-4" /> {w.call}
+              <Phone className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> <span dir="ltr">{s.phone}</span>
             </a>
           </div>
         </div>
@@ -212,6 +213,14 @@ export default function BizSite({ id }: { id: BizId }) {
               </p>
               <h1 className="mt-5 max-w-3xl font-display text-4xl font-extrabold leading-tight md:text-6xl">
                 {b.name}
+                {b.subName && (
+                  <span
+                    lang="en"
+                    className="mt-2 block font-sans text-sm font-medium uppercase tracking-[0.28em] text-white/75 md:text-base"
+                  >
+                    {b.subName}
+                  </span>
+                )}
               </h1>
               <p className="mt-3 max-w-2xl text-lg text-white/80 md:text-xl">{tagline}</p>
               <p className="mt-2 flex items-center gap-2 text-white/70">
@@ -246,14 +255,13 @@ export default function BizSite({ id }: { id: BizId }) {
             </div>
             {fields ? (
               <div className="relative mx-auto w-full max-w-md md:max-w-none">
-                <div aria-hidden className="absolute -inset-6 rounded-[48px] bg-[var(--a)]/20 blur-3xl" />
-                <NrpHeroArt className="relative w-full drop-shadow-2xl" />
+                <NrpHeroArt className="relative block w-full lg:-mr-6 lg:w-[calc(100%+3rem)] lg:max-w-none" />
                 {(["sprout", "sack", "spray"] as const).map((icon, i) => {
                   const p = s.products.find((x) => x.icon === icon);
                   if (!p) return null;
                   const pos = [
                     "-left-3 top-6 md:-left-8",
-                    "-right-2 top-1/3 md:-right-6",
+                    "-right-1 top-1/3 lg:-right-6",
                     "-bottom-5 left-8 md:left-14",
                   ][i];
                   return (
@@ -553,6 +561,11 @@ export default function BizSite({ id }: { id: BizId }) {
         </div>
         <p className="border-t border-white/10 px-4 py-5 text-center text-xs text-white/50">
           © {new Date().getFullYear()} {b.legalName ?? b.name}
+          {b.poweredBy && (
+            <span lang="en" className="mt-1.5 block text-[11px] tracking-wide text-white/35">
+              {b.poweredBy}
+            </span>
+          )}
         </p>
       </footer>
 

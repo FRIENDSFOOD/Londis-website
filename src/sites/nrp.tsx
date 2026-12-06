@@ -6,6 +6,7 @@ import "@fontsource/inter/latin-600.css";
 import "@fontsource/poppins/latin-700.css";
 import "@fontsource/poppins/latin-800.css";
 import "./sites.css";
+import "./nrp.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
