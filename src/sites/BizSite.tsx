@@ -261,7 +261,7 @@ export default function BizSite({ id }: { id: BizId }) {
                   if (!p) return null;
                   const pos = [
                     "-left-3 top-6 md:-left-8",
-                    "-right-1 top-1/3 lg:-right-6",
+                    "-right-1 top-1/3 xl:-right-6",
                     "-bottom-5 left-8 md:left-14",
                   ][i];
                   return (
