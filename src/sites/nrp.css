@@ -120,27 +120,32 @@ main h2 {
 :lang(ta) :is(h1, h2, h3, .font-display) {
   letter-spacing: normal;
 }
-/* Headings */
+/* Headings: tuned sizes; Tiro Tamil has one weight, so a hairline stroke adds weight without faux-bold distortion */
+:lang(ta) :is(h1, h2, h3) ,
+:lang(ta) main li .font-display.font-bold {
+  -webkit-text-stroke: 0.45px currentColor;
+  paint-order: stroke fill;
+}
 :lang(ta) main h2 {
-  font-size: 1.95rem;
-  line-height: 1.35;
+  font-size: 1.6rem;
+  line-height: 1.4;
 }
 @media (min-width: 768px) {
   :lang(ta) main h2 {
-    font-size: 2.4rem;
+    font-size: 2rem;
   }
 }
 :lang(ta) main h2.text-lg,
 :lang(ta) main h2.text-2xl:not(#why) {
-  font-size: 1.45rem;
+  font-size: 1.4rem;
 }
 :lang(ta) main h3 {
-  font-size: 1.3rem;
-  line-height: 1.4;
+  font-size: 1.2rem;
+  line-height: 1.45;
 }
 :lang(ta) main li .font-display.font-bold {
-  font-size: 1.2rem;
-  line-height: 1.4;
+  font-size: 1.15rem;
+  line-height: 1.45;
 }
 /* Body text: 16px mobile / 17px desktop, line-height 1.7, charcoal on light backgrounds */
 :lang(ta) main section:not(:first-child) :is(p, li span.text-sm, td, th),
@@ -160,12 +165,13 @@ main h2 {
 }
 /* Hero: tagline a touch larger, status line comfortable */
 :lang(ta) #top section:first-child p.text-lg {
-  font-size: 1.3rem;
+  font-size: 1.2rem;
   line-height: 1.55;
+  -webkit-text-stroke: 0.35px currentColor;
 }
 @media (min-width: 768px) {
   :lang(ta) #top section:first-child p.text-lg {
-    font-size: 1.5rem;
+    font-size: 1.4rem;
   }
 }
 /* Buttons, navigation and footer (Latin words in buttons keep Inter semibold) */

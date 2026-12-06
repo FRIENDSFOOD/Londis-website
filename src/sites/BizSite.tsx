@@ -232,7 +232,7 @@ export default function BizSite({ id }: { id: BizId }) {
               aria-hidden
               className="absolute inset-x-0 bottom-0 -z-10 h-32 bg-gradient-to-t from-[rgba(8,27,15,0.55)] to-transparent"
             />
-            <div className="mx-auto flex min-h-[560px] max-w-6xl items-center px-4 py-16 md:min-h-[620px] md:py-24 lg:min-h-[660px]">
+            <div className="mx-auto flex min-h-[480px] max-w-6xl items-center px-4 py-12 md:min-h-[520px] md:py-16 lg:min-h-[540px]">
               <div className="max-w-2xl [&>h1]:[text-shadow:0_2px_24px_rgba(0,0,0,0.35)] [&>p]:[text-shadow:0_1px_12px_rgba(0,0,0,0.4)]">
                 <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-sm font-medium">
                   <span className={`h-2.5 w-2.5 rounded-full ${status.open ? "bg-emerald-400" : "bg-red-400"}`} />
