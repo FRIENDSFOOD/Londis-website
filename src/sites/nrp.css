@@ -1,13 +1,28 @@
 /* NRP typography for Tamil, Sinhala and English.
-   Tamil glyphs come from Anek Tamil and Sinhala from Noto Sans Sinhala, both self-hosted variable fonts (WOFF2, script subset only;
+   Tamil glyphs come from Hind Madurai (500/600/700) and Sinhala from Noto Sans Sinhala (variable), all self-hosted (WOFF2, script subset only;
    SIL OFL 1.1, see fonts/*-OFL.txt). Latin text keeps Inter (body) and Poppins (headings) in every language. */
 @font-face {
-  font-family: "Anek Tamil";
+  font-family: "Hind Madurai";
   font-style: normal;
   font-display: swap;
-  font-weight: 100 800;
-  src: url("./fonts/anek-tamil-tamil-wght-normal.woff2") format("woff2-variations"),
-    url("./fonts/anek-tamil-tamil-wght-normal.woff2") format("woff2");
+  font-weight: 500;
+  src: url("./fonts/hind-madurai-tamil-500-normal.woff2") format("woff2");
+  unicode-range: U+0964-0965, U+0B82-0BFA, U+200C-200D, U+20B9, U+25CC;
+}
+@font-face {
+  font-family: "Hind Madurai";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url("./fonts/hind-madurai-tamil-600-normal.woff2") format("woff2");
+  unicode-range: U+0964-0965, U+0B82-0BFA, U+200C-200D, U+20B9, U+25CC;
+}
+@font-face {
+  font-family: "Hind Madurai";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url("./fonts/hind-madurai-tamil-700-normal.woff2") format("woff2");
   unicode-range: U+0964-0965, U+0B82-0BFA, U+200C-200D, U+20B9, U+25CC;
 }
 @font-face {
@@ -34,13 +49,13 @@ main h2 {
 
 /* ---------- Tamil & Sinhala ---------- */
 :lang(ta) {
-  font-family: "Inter", "Anek Tamil Body", system-ui, sans-serif;
+  font-family: "Inter", "Hind Madurai", system-ui, sans-serif;
 }
 :lang(si) {
   font-family: "Inter", "Noto Sans Sinhala", system-ui, sans-serif;
 }
 :lang(ta) .font-display {
-  font-family: "Poppins", "Anek Tamil", "Inter", system-ui, sans-serif;
+  font-family: "Poppins", "Hind Madurai", "Inter", system-ui, sans-serif;
 }
 :lang(si) .font-display {
   font-family: "Poppins", "Noto Sans Sinhala", "Inter", system-ui, sans-serif;
@@ -54,18 +69,6 @@ main h2 {
 :is(:lang(ta), :lang(si)) .font-display,
 :is(:lang(ta), :lang(si)) h2 {
   letter-spacing: normal;
-}
-
-/* Anek Tamil has a small x-height next to Inter: scale Tamil glyphs up a touch */
-@font-face {
-  font-family: "Anek Tamil Body";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 100 800;
-  src: url("./fonts/anek-tamil-tamil-wght-normal.woff2") format("woff2-variations"),
-    url("./fonts/anek-tamil-tamil-wght-normal.woff2") format("woff2");
-  unicode-range: U+0964-0965, U+0B82-0BFA, U+200C-200D, U+20B9, U+25CC;
-  size-adjust: 106%;
 }
 
 /* Body text: regular weight, roomy lines so stacked vowel signs never clip */
@@ -120,4 +123,42 @@ main h2 {
 /* English gloss inside a Tamil/Sinhala heading keeps normal English spacing */
 [lang="en"] {
   word-spacing: normal;
+}
+
+/* ---------- Tamil: Hind Madurai, strong and readable ---------- */
+:lang(ta) {
+  letter-spacing: normal;
+  word-spacing: normal;
+}
+/* Body text: medium weight, dark charcoal, 16px mobile / 17px desktop, line-height 1.7 */
+:lang(ta) main section:not(:first-child) :is(p, li span.text-sm, td, th),
+:lang(ta) main > div p {
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 1.7;
+  letter-spacing: normal;
+}
+@media (min-width: 768px) {
+  :lang(ta) main section:not(:first-child) :is(p, li span.text-sm, td, th),
+  :lang(ta) main > div p {
+    font-size: 17px;
+  }
+}
+/* Light-grey text on light backgrounds becomes charcoal */
+:lang(ta) main [class*="text-black/"],
+:lang(ta) main section:not(.bg-\[var\(--d\)\]) p:not([class*="text-white"]) {
+  color: #1f2937;
+}
+/* Bold headings */
+:lang(ta) :is(h1, h2, h3, .font-display.font-bold) {
+  font-weight: 700;
+}
+/* Buttons and links a step above body text */
+:lang(ta) :is(a, button) {
+  font-weight: 600;
+}
+/* English product name under the Tamil one stays a small caption */
+:lang(ta) main h3 + p {
+  font-size: 14px;
+  font-weight: 500;
 }
