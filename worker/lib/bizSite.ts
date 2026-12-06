@@ -28,6 +28,7 @@ export function bizJsonLd(id: BizId, s: BizSettings, origin: string) {
     name: b.name,
     ...(b.legalName ? { legalName: b.legalName } : {}),
     description: b.about.en,
+    ...(b.slogan?.en ? { slogan: b.slogan.en } : {}),
     url: `${origin}/`,
     telephone: tel,
     ...(s.email ? { email: s.email } : {}),

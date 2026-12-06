@@ -375,7 +375,12 @@ export default function WesternSite() {
                 <br />
                 on Western Road
               </h1>
-              <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/85 md:text-xl">
+              {b.slogan?.en && (
+                <p className="mt-5 text-xl font-extrabold tracking-tight md:text-2xl" style={{ color: YELLOW }}>
+                  {b.slogan.en}
+                </p>
+              )}
+              <p className="mt-4 max-w-xl text-lg leading-relaxed text-white/85 md:text-xl">
                 {b.tagline.en}
               </p>
               <p className="mt-5 inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-sm font-semibold ring-1 ring-white/15">

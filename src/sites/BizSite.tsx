@@ -133,6 +133,7 @@ export default function BizSite({ id }: { id: BizId }) {
   const notice = (lang === "ta" && s.noticeTa) || (lang === "si" && s.noticeSi) || s.notice;
   const about = b.about[lang] || b.about.en;
   const tagline = b.tagline[lang] || b.tagline.en;
+  const slogan = b.slogan ? tr(b.slogan, lang) : "";
   const todayName = useMemo(
     () => new Intl.DateTimeFormat("en-GB", { timeZone: b.timeZone, weekday: "long" }).format(new Date()),
     [b.timeZone],
@@ -254,6 +255,11 @@ export default function BizSite({ id }: { id: BizId }) {
                     </span>
                   )}
                 </h1>
+                {slogan && (
+                  <p className="slogan mt-4 max-w-2xl font-display text-xl font-semibold italic text-[var(--a)] md:text-2xl">
+                    {slogan}
+                  </p>
+                )}
                 <p className="mt-3 max-w-2xl text-lg text-white/80 md:text-xl">{tagline}</p>
                 <p className="mt-2 flex items-center gap-2 text-white/70">
                   <MapPin className="h-4 w-4 shrink-0" /> {[...b.address.lines, b.address.postcode].join(", ")}

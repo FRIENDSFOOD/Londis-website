@@ -202,3 +202,13 @@ html:lang(ta) main :is(h3, li .font-display.font-bold) {
 :lang(ta) main h3 + p {
   font-size: 14px;
 }
+/* Slogan: Tamil uses the bold serif heading face, upright (Tamil has no italics) */
+:lang(ta) #top .slogan,
+:lang(si) #top .slogan {
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1.5;
+}
+:lang(ta) #top .slogan {
+  font-family: "Poppins", "Noto Serif Tamil", "Tiro Tamil", system-ui, sans-serif;
+}

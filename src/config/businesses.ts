@@ -43,6 +43,8 @@ export type BizSettings = {
 
 /** Everything on the website that isn't hours/products: edited in Admin → Website content. */
 export type BizContent = {
+  /** Short brand slogan shown in the hero */
+  slogan: L;
   tagline: L;
   about: L;
   subName: string;
@@ -69,6 +71,7 @@ export type BizInfo = {
   name: string;
   legalName?: string;
   tagline: Record<Lang, string>;
+  slogan?: L;
   about: Record<Lang, string>;
   languages: Lang[];
   timeZone: string;
@@ -114,6 +117,7 @@ export const BUSINESSES: Record<BizId, BizInfo> = {
     id: "western",
     name: "Western Local",
     legalName: "Western Local (RD Store)",
+    slogan: { en: "Open early, close late — your local, every day." },
     tagline: {
       en: "Serving neighbours, students and families across the West End with groceries, fresh fruit & veg, cold drinks, household essentials and parcels (Amazon, Royal Mail and Relay) — with friendly service right on your doorstep.",
       ta: "",
@@ -183,6 +187,11 @@ export const BUSINESSES: Record<BizId, BizInfo> = {
     id: "nrp",
     name: "NRP Agro Chemicals",
     legalName: "NRP Agro Chemicals (Navaratnam & Sons)",
+    slogan: {
+      en: "From seed to harvest, we're with you.",
+      ta: "விதை முதல் அறுவடை வரை உங்களுடன்.",
+      si: "බීජයේ සිට අස්වැන්න දක්වා ඔබ සමඟ.",
+    },
     tagline: {
       en: "Trusted farm supplies in Sannasi Paranthan",
       ta: "சன்னாசிபரந்தனில் நம்பகமான விவசாயப் பொருட்கள்",
@@ -337,6 +346,7 @@ export function bizForHost(host: string): BizId | null {
 export function defaultContent(id: BizId): BizContent {
   const b = BUSINESSES[id];
   return {
+    slogan: b.slogan ? { ...b.slogan } : { en: "" },
     tagline: { ...b.tagline },
     about: { ...b.about },
     subName: b.subName ?? "",
@@ -361,6 +371,7 @@ export function applyContent(id: BizId, c: BizContent | undefined): BizInfo {
   return {
     ...b,
     tagline: full(c.tagline, b.tagline),
+    slogan: c.slogan?.en ? c.slogan : undefined,
     about: full(c.about, b.about),
     subName: c.subName || undefined,
     featuresTitle: c.featuresTitle,
@@ -428,6 +439,7 @@ function validateContent(v: unknown): { ok: true; value: BizContent } | { ok: fa
   return {
     ok: true,
     value: {
+      slogan: cleanL(c.slogan, 90),
       tagline,
       about,
       subName: str(c.subName, 60),

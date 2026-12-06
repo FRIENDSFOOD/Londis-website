@@ -259,6 +259,7 @@ export default function BizContentEditor({ biz }: { biz: BizId }) {
       </Card>
 
       <Card title="Top of the page">
+        <LText label="Slogan (short, catchy line)" value={c.slogan} langs={langs} max={90} onChange={(v) => edit((d) => void (d.slogan = v))} />
         <LText label="Tagline (under the name)" value={c.tagline} langs={langs} max={120} onChange={(v) => edit((d) => void (d.tagline = v))} />
         <label className="block">
           <span className="label">Small line under the name (e.g. family name)</span>
