@@ -5,6 +5,7 @@ import Roles from "./admin/Roles";
 import Overview, { type Section } from "./admin/Overview";
 import Security from "./admin/Security";
 import Visitors from "./admin/Visitors";
+import Reviews from "./admin/Reviews";
 import GoogleSync, { useGoogleStatus } from "./admin/GoogleSync";
 import { toast } from "sonner";
 import {
@@ -18,6 +19,7 @@ import {
   LayoutDashboard,
   Loader2,
   LogOut,
+  Star,
   BarChart3,
   PanelLeftClose,
   PanelLeftOpen,
@@ -54,6 +56,7 @@ const todayISO = () => new Date().toISOString().slice(0, 10);
 const SECTIONS: { key: Section; label: string; short: string; icon: typeof Clock }[] = [
   { key: "overview", label: "Overview", short: "Home", icon: LayoutDashboard },
   { key: "visitors", label: "Visitors & Google", short: "Visitors", icon: BarChart3 },
+  { key: "reviews", label: "Google reviews", short: "Reviews", icon: Star },
   { key: "hours", label: "Hours & services", short: "Hours", icon: Clock },
   { key: "candidates", label: "Candidates", short: "People", icon: Users },
   { key: "roles", label: "Job roles", short: "Roles", icon: Briefcase },
@@ -274,7 +277,7 @@ export default function Admin() {
           className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white pb-[var(--safe-b)] lg:hidden"
           aria-label="Admin sections"
         >
-          <div className="grid h-[var(--tabbar-h)] grid-cols-6">
+          <div className="grid h-[var(--tabbar-h)] grid-cols-7">
             {SECTIONS.map(({ key, short, icon: Icon }) => {
               const on = section === key;
               return (
@@ -305,6 +308,7 @@ export default function Admin() {
           {section === "roles" && <Roles />}
           {section === "security" && <Security email={email} />}
           {section === "visitors" && <Visitors />}
+          {section === "reviews" && <Reviews />}
         </main>
       </div>
     </div>

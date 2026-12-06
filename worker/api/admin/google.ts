@@ -364,3 +364,82 @@ export const insights = admin(async ({ request, env }) => {
   await env.SETTINGS.put(cacheKey, body, { expirationTtl: 6 * 3600 });
   return new Response(body, { headers: { "content-type": "application/json" } });
 });
+
+/* ---------- Reviews: read and reply (Google My Business v4) ---------- */
+
+const V4 = "https://mybusiness.googleapis.com/v4";
+const STAR: Record<string, number> = { ONE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5 };
+
+async function reviewsBase(env: Env, conn: Connection) {
+  const token = await accessToken(env, conn);
+  let account = conn.location!.account;
+  if (!account) {
+    const acc = await fetch(ACCOUNTS, { headers: { authorization: `Bearer ${token}` } });
+    account = ((await acc.json()) as { accounts?: { name: string }[] }).accounts?.[0]?.name;
+  }
+  if (!account) throw new Error("No Google Business account found");
+  return { token, base: `${account}/${conn.location!.name}` };
+}
+
+/** Latest reviews with any replies, for the admin. */
+export const reviewsList = admin(async ({ env }) => {
+  const conn = await env.SETTINGS.get<Connection>(KV_GOOGLE, "json");
+  if (!configured(env) || !conn?.location) return json({ error: "Connect Google on the Hours page first." }, 409);
+  const { token, base } = await reviewsBase(env, conn);
+  const res = await fetch(`${V4}/${base}/reviews?pageSize=30&orderBy=updateTime%20desc`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) return json({ error: await googleError(res) }, 502);
+  const b = (await res.json()) as {
+    averageRating?: number;
+    totalReviewCount?: number;
+    reviews?: {
+      name: string;
+      reviewer?: { displayName?: string; isAnonymous?: boolean };
+      starRating?: string;
+      comment?: string;
+      createTime?: string;
+      reviewReply?: { comment?: string; updateTime?: string };
+    }[];
+  };
+  let linkClicks = 0;
+  if (env.DB) {
+    const r = await env.DB.prepare(
+      "SELECT COALESCE(SUM(views),0) AS n FROM visit_pages WHERE path='review-link' AND day >= date('now','-30 day')",
+    ).first<{ n: number }>();
+    linkClicks = r?.n ?? 0;
+  }
+  return json({
+    rating: b.averageRating ?? null,
+    count: b.totalReviewCount ?? 0,
+    linkClicks,
+    reviews: (b.reviews ?? []).map((r) => ({
+      name: r.name,
+      author: r.reviewer?.isAnonymous ? "Google user" : (r.reviewer?.displayName ?? "Google user"),
+      stars: STAR[r.starRating ?? ""] ?? 0,
+      comment: (r.comment ?? "").split("(Translated by Google)")[0].trim(),
+      date: r.createTime ?? "",
+      reply: r.reviewReply?.comment ? { comment: r.reviewReply.comment, date: r.reviewReply.updateTime ?? "" } : null,
+    })),
+  });
+});
+
+/** Posts, edits (comment) or removes (empty comment) the shop's public reply to one review. */
+export const reviewReply = admin(async ({ request, env }) => {
+  const conn = await env.SETTINGS.get<Connection>(KV_GOOGLE, "json");
+  if (!configured(env) || !conn?.location) return json({ error: "Connect Google on the Hours page first." }, 409);
+  const body = (await request.json().catch(() => ({}))) as { name?: string; comment?: string };
+  const { token, base } = await reviewsBase(env, conn);
+  const name = String(body.name ?? "");
+  if (!name.startsWith(`${base}/reviews/`) || !/^[\w/-]+$/.test(name)) return json({ error: "Unknown review" }, 422);
+  const comment = String(body.comment ?? "").trim();
+  if (comment.length > 4000) return json({ error: "Reply is too long (max 4,000 characters)" }, 422);
+  const res = await fetch(`${V4}/${name}/reply`, {
+    method: comment ? "PUT" : "DELETE",
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    ...(comment ? { body: JSON.stringify({ comment }) } : {}),
+  });
+  if (!res.ok) return json({ error: await googleError(res) }, 502);
+  await env.SETTINGS.delete(KV_GOOGLE_REVIEWS);
+  return json({ ok: true });
+});

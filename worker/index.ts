@@ -16,7 +16,10 @@ import * as careers from "./api/careers";
 import * as adminCareers from "./api/admin/careers";
 import * as google from "./api/admin/google";
 import { RETENTION_DAYS } from "./lib/careers";
-import { json, type Env, type Handler } from "./lib/env";
+import { json, SETTINGS_KEY, type Env, type Handler, type StoredSettings } from "./lib/env";
+import { shopJsonLd } from "./lib/seo";
+import { londonDay } from "./lib/visits";
+import { site, type DayHours, type SeasonalHours } from "../src/config/site";
 
 type Method = "GET" | "PUT" | "POST" | "PATCH" | "DELETE";
 type Route = Partial<Record<Method, Handler>>;
@@ -57,6 +60,8 @@ const routes: [string, Route][] = [
   ["/api/admin/google/refresh", { POST: google.refreshLocations }],
   ["/api/admin/google/sync", { POST: google.syncNow }],
   ["/api/admin/google/insights", { GET: google.insights }],
+  ["/api/admin/google/reviews", { GET: google.reviewsList }],
+  ["/api/admin/google/reply", { POST: google.reviewReply }],
   ["/api/admin/google/disconnect", { POST: google.disconnect }],
   ["/api/admin/vacancies/:id", { PUT: adminCareers.updateVacancy, DELETE: adminCareers.deleteVacancy }],
 ];
@@ -103,6 +108,44 @@ export default {
       } catch (e) {
         console.error(e);
         return json({ error: "Server error" }, 500, apiHeaders);
+      }
+    }
+
+    // Short link for review cards and QR codes: friendsfood.co.uk/review → Google "write a review".
+    if (pathname.replace(/\/+$/, "") === "/review") {
+      if (env.DB)
+        await env.DB.prepare(
+          `INSERT INTO visit_pages (day, path, views) VALUES (?, 'review-link', 1)
+           ON CONFLICT(day, path) DO UPDATE SET views = views + 1`,
+        )
+          .bind(londonDay())
+          .run()
+          .catch(() => undefined);
+      return new Response(null, {
+        status: 302,
+        headers: { location: site.googleReviewUrl, "cache-control": "no-store" },
+      });
+    }
+
+    // Home page: give Google the live opening hours (as saved in admin) in the page's structured data.
+    if (pathname === "/" && request.method === "GET") {
+      const res = await env.ASSETS.fetch(request);
+      if (!(res.headers.get("content-type") || "").includes("text/html")) return res;
+      try {
+        const stored = await env.SETTINGS.get<StoredSettings>(SETTINGS_KEY, "json");
+        const data = (stored?.data ?? {}) as { hours?: DayHours[]; seasonalHours?: SeasonalHours[] };
+        const ld = JSON.stringify(
+          shopJsonLd(data.hours ?? site.hours, stored?.data ? (data.seasonalHours ?? []) : [], londonDay()),
+        ).replace(/</g, "\\u003c");
+        return new HTMLRewriter()
+          .on('script[type="application/ld+json"]', {
+            element(el) {
+              el.setInnerContent(ld, { html: true });
+            },
+          })
+          .transform(res);
+      } catch {
+        return res;
       }
     }
 
