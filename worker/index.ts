@@ -10,6 +10,8 @@ import * as adminSettings from "./api/admin/settings";
 import * as contact from "./api/contact";
 import * as reviews from "./api/reviews";
 import * as hygiene from "./api/hygiene";
+import * as visits from "./api/visits";
+import * as adminVisits from "./api/admin/visits";
 import * as careers from "./api/careers";
 import * as adminCareers from "./api/admin/careers";
 import * as google from "./api/admin/google";
@@ -25,6 +27,8 @@ const routes: [string, Route][] = [
   ["/api/contact", { POST: contact.onRequestPost }],
   ["/api/google-reviews", { GET: reviews.onRequestGet }],
   ["/api/hygiene-rating", { GET: hygiene.onRequestGet }],
+  ["/api/hit", { POST: visits.onRequestPost }],
+  ["/api/admin/visits", { GET: adminVisits.onRequestGet }],
   [
     "/api/not-found",
     {
@@ -109,5 +113,6 @@ export default {
     ctx.waitUntil(
       adminCareers.purgeOldCandidates(env, RETENTION_DAYS).then((n) => console.log(`careers purge: ${n} removed`)),
     );
+    ctx.waitUntil(visits.purgeVisits(env));
   },
 } satisfies ExportedHandler<Env>;

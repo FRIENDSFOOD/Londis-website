@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, Briefcase, CalendarClock, Clock, Inbox, Star, UserPlus } from "lucide-react";
+import { ArrowRight, BarChart3, Eye, Briefcase, CalendarClock, Clock, Inbox, Star, UserPlus } from "lucide-react";
 import { useSettings } from "@/lib/settings";
 import { openStatus, upcomingSeasonal } from "@/lib/hours";
 import type { Vacancy } from "@/lib/careersOptions";
 import { call, fmtDate, type Counts } from "./api";
 import type { ListItem } from "./Candidates";
+import { useVisitStats } from "./Visitors";
 
-export type Section = "overview" | "hours" | "candidates" | "roles" | "security";
+export type Section = "overview" | "visitors" | "hours" | "candidates" | "roles" | "security";
 
 /** Admin home: store status, recruitment at a glance and shortcuts. */
 export default function Overview({ email, go }: { email: string; go: (s: Section, id?: number) => void }) {
@@ -16,6 +17,7 @@ export default function Overview({ email, go }: { email: string; go: (s: Section
   const [counts, setCounts] = useState<Counts | null>(null);
   const [recent, setRecent] = useState<ListItem[]>([]);
   const [roles, setRoles] = useState<Vacancy[] | null>(null);
+  const visits = useVisitStats(30).data;
 
   useEffect(() => {
     call<{ items: ListItem[]; counts: Counts }>("/candidates")
@@ -106,6 +108,15 @@ export default function Overview({ email, go }: { email: string; go: (s: Section
             Manage job roles <ArrowRight className="h-4 w-4" />
           </button>
         </section>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {tile("Website visitors today", visits?.today.visitors, <Eye className="h-5 w-5" />, () => go("visitors"))}
+        {tile("Visitors, last 7 days", visits?.week.visitors, <BarChart3 className="h-5 w-5" />, () => go("visitors"))}
+        {tile("Visitors, last 30 days", visits?.period.visitors, <BarChart3 className="h-5 w-5" />, () =>
+          go("visitors"),
+        )}
+        {tile("Page views, last 30 days", visits?.period.views, <Eye className="h-5 w-5" />, () => go("visitors"))}
       </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">

@@ -124,6 +124,19 @@ export default function Privacy() {
             </p>
           </div>
 
+          <div id="visitor-statistics" className="scroll-mt-28">
+            <h2>Visitor statistics</h2>
+            <p>
+              To know how many people use our website, we count page views without cookies. For each day, a visitor is
+              recognised only by a one-way code made from their internet address and browser together with a random key
+              that changes every day and is deleted after two days, so we cannot identify you or follow you from day to
+              day. We keep only daily totals (number of visitors and page views, which pages were viewed, the type of
+              website you came from, and whether you used a phone), for about 13 months. If your browser sends a "Do Not
+              Track" or "Global Privacy Control" signal, you are not counted. Our lawful basis is legitimate interests:
+              understanding how our website is used so we can improve it.
+            </p>
+          </div>
+
           <div id="cookies" className="scroll-mt-28">
             <h2>Cookies</h2>
             <p>
