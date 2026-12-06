@@ -193,7 +193,7 @@ export const BUSINESSES: Record<BizId, BizInfo> = {
     fsa: false,
     heroArt: "fields",
     subName: "NAVARATNAM & SON’S",
-    poweredBy: "Powered by Puvana Tech & Design",
+    poweredBy: "Powered by PUVANA TECK & DESIGN",
     waText: {
       en: "Hello NRP Agro Chemicals, I'd like to ask about ",
       ta: "வணக்கம் NRP Agro Chemicals, நான் இது பற்றிக் கேட்க விரும்புகிறேன்: ",

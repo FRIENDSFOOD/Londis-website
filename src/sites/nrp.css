@@ -1,13 +1,13 @@
 /* NRP typography for Tamil, Sinhala and English.
-   Tamil and Sinhala glyphs come from self-hosted Noto Sans variable fonts (WOFF2, script subset only;
+   Tamil glyphs come from Anek Tamil and Sinhala from Noto Sans Sinhala, both self-hosted variable fonts (WOFF2, script subset only;
    SIL OFL 1.1, see fonts/*-OFL.txt). Latin text keeps Inter (body) and Poppins (headings) in every language. */
 @font-face {
-  font-family: "Noto Sans Tamil";
+  font-family: "Anek Tamil";
   font-style: normal;
   font-display: swap;
-  font-weight: 100 900;
-  src: url("./fonts/noto-sans-tamil-tamil-wght-normal.woff2") format("woff2-variations"),
-    url("./fonts/noto-sans-tamil-tamil-wght-normal.woff2") format("woff2");
+  font-weight: 100 800;
+  src: url("./fonts/anek-tamil-tamil-wght-normal.woff2") format("woff2-variations"),
+    url("./fonts/anek-tamil-tamil-wght-normal.woff2") format("woff2");
   unicode-range: U+0964-0965, U+0B82-0BFA, U+200C-200D, U+20B9, U+25CC;
 }
 @font-face {
@@ -34,13 +34,13 @@ main h2 {
 
 /* ---------- Tamil & Sinhala ---------- */
 :lang(ta) {
-  font-family: "Inter", "Noto Sans Tamil", system-ui, sans-serif;
+  font-family: "Inter", "Anek Tamil Body", system-ui, sans-serif;
 }
 :lang(si) {
   font-family: "Inter", "Noto Sans Sinhala", system-ui, sans-serif;
 }
 :lang(ta) .font-display {
-  font-family: "Poppins", "Noto Sans Tamil", "Inter", system-ui, sans-serif;
+  font-family: "Poppins", "Anek Tamil", "Inter", system-ui, sans-serif;
 }
 :lang(si) .font-display {
   font-family: "Poppins", "Noto Sans Sinhala", "Inter", system-ui, sans-serif;
@@ -54,6 +54,18 @@ main h2 {
 :is(:lang(ta), :lang(si)) .font-display,
 :is(:lang(ta), :lang(si)) h2 {
   letter-spacing: normal;
+}
+
+/* Anek Tamil has a small x-height next to Inter: scale Tamil glyphs up a touch */
+@font-face {
+  font-family: "Anek Tamil Body";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url("./fonts/anek-tamil-tamil-wght-normal.woff2") format("woff2-variations"),
+    url("./fonts/anek-tamil-tamil-wght-normal.woff2") format("woff2");
+  unicode-range: U+0964-0965, U+0B82-0BFA, U+200C-200D, U+20B9, U+25CC;
+  size-adjust: 106%;
 }
 
 /* Body text: regular weight, roomy lines so stacked vowel signs never clip */

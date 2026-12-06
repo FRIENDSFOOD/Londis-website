@@ -159,8 +159,13 @@ export default function BizSite({ id }: { id: BizId }) {
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
           <a href="#top" className="flex min-w-0 items-center gap-2.5">
             <img src={`/sites/${id}/icon.svg`} alt="" className="h-10 w-10 shrink-0 rounded-xl" />
-            <span className={`truncate font-display text-lg font-extrabold ${b.languages.length > 1 ? "sr-only sm:not-sr-only" : ""}`}>
-              {b.name}
+            <span className={`min-w-0 leading-tight ${b.languages.length > 1 ? "sr-only sm:not-sr-only" : ""}`}>
+              <span className="block truncate font-display text-lg font-extrabold">{b.name}</span>
+              {b.subName && (
+                <span lang="en" className="block truncate text-[10px] font-medium uppercase tracking-[0.22em] text-black/55">
+                  {b.subName}
+                </span>
+              )}
             </span>
           </a>
           <div className="flex items-center gap-2">
