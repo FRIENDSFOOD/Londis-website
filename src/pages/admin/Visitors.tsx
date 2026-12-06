@@ -22,16 +22,19 @@ const PAGE_NAMES: Record<string, string> = {
   "/contact": "Contact",
   "/privacy": "Privacy & cookies",
   other: "Other / old links",
+  "review-link": "Review link (QR card)",
 };
 
-export function useVisitStats(days = 30) {
+export function useVisitStats(days = 30, q = "") {
   const [data, setData] = useState<VisitStats | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
-    call<VisitStats>(`/visits?days=${days}`)
+    setData(null);
+    setError("");
+    call<VisitStats>(`/visits?days=${days}${q.replace("?", "&")}`)
       .then(setData)
       .catch((e) => setError((e as Error).message));
-  }, [days]);
+  }, [days, q]);
   return { data, error };
 }
 
@@ -59,9 +62,9 @@ function Bars({ rows, total, label }: { rows: { name: string; value: number }[];
   );
 }
 
-export default function Visitors() {
+export default function Visitors({ q = "" }: { q?: string }) {
   const [days, setDays] = useState(30);
-  const { data, error } = useVisitStats(days);
+  const { data, error } = useVisitStats(days, q);
 
   if (error) return <p className="card p-6 text-sm text-red-700">Couldn't load visitor numbers: {error}</p>;
   if (!data) return <p className="p-6 text-sm text-ink/60">Loading visitor numbers…</p>;
@@ -140,7 +143,7 @@ export default function Visitors() {
         </div>
       </section>
 
-      <GoogleInsights days={days} />
+      <GoogleInsights days={days} q={q} />
 
       <div className="grid gap-4 md:grid-cols-2">
         <section className="card p-6">

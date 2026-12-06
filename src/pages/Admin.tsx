@@ -8,8 +8,17 @@ import Visitors from "./admin/Visitors";
 import Reviews from "./admin/Reviews";
 import GooglePosts from "./admin/GooglePosts";
 import GoogleSync, { useGoogleStatus } from "./admin/GoogleSync";
-import BizAdmin, { BizSwitcher } from "./admin/BizAdmin";
-import { isBizId } from "@/config/businesses";
+import BranchPicker from "./admin/BranchPicker";
+import BizOverview from "./admin/BizOverview";
+import BizEditor from "./admin/BizEditor";
+import { PROFILES } from "./admin/profile";
+import { BUSINESSES, isBizId } from "@/config/businesses";
+import "@fontsource/plus-jakarta-sans/latin-400.css";
+import "@fontsource/plus-jakarta-sans/latin-500.css";
+import "@fontsource/plus-jakarta-sans/latin-600.css";
+import "@fontsource/plus-jakarta-sans/latin-700.css";
+import "@fontsource/plus-jakarta-sans/latin-800.css";
+import "./admin/admin.css";
 import { toast } from "sonner";
 import {
   ArrowDown,
@@ -56,13 +65,22 @@ async function api<T>(path: string, init?: RequestInit): Promise<{ status: numbe
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
-const SECTIONS: { key: Section; label: string; short: string; icon: typeof Clock }[] = [
+type SectionDef = { key: Section; label: string; short: string; icon: typeof Clock };
+const SECTIONS: SectionDef[] = [
   { key: "overview", label: "Overview", short: "Home", icon: LayoutDashboard },
   { key: "visitors", label: "Visitors & Google", short: "Visitors", icon: BarChart3 },
   { key: "reviews", label: "Google posts & reviews", short: "Google", icon: Star },
   { key: "hours", label: "Hours & services", short: "Hours", icon: Clock },
   { key: "candidates", label: "Candidates", short: "People", icon: Users },
   { key: "roles", label: "Job roles", short: "Roles", icon: Briefcase },
+  { key: "security", label: "Login & security", short: "Security", icon: ShieldCheck },
+];
+/** Western Local / NRP: the same menu, without careers (their websites have no jobs page). */
+const BIZ_SECTIONS: SectionDef[] = [
+  { key: "overview", label: "Overview", short: "Home", icon: LayoutDashboard },
+  { key: "visitors", label: "Visitors & Google", short: "Visitors", icon: BarChart3 },
+  { key: "reviews", label: "Google posts & reviews", short: "Google", icon: Star },
+  { key: "hours", label: "Hours & website", short: "Hours", icon: Clock },
   { key: "security", label: "Login & security", short: "Security", icon: ShieldCheck },
 ];
 
@@ -88,13 +106,25 @@ export default function Admin() {
       return !c;
     });
   const item = `flex w-full items-center gap-3 rounded-xl py-2.5 text-sm transition ${collapsed ? "justify-center px-0" : "px-3"}`;
+  // Which business is open: ?b=western / ?b=nrp, else Londis (business-only admins always get their own)
+  const wanted = params.get("b") ?? "londis";
+  const current = businesses.includes(wanted) ? wanted : businesses[0];
+  const biz = isBizId(current) ? current : null;
+  const sections = biz ? BIZ_SECTIONS : SECTIONS;
   const raw = params.get("tab");
   // "recruitment" is the old name used in notification emails
   const section: Section =
-    raw === "recruitment" ? "candidates" : SECTIONS.some((x) => x.key === raw) ? (raw as Section) : "overview";
+    raw === "recruitment" && !biz ? "candidates" : sections.some((x) => x.key === raw) ? (raw as Section) : "overview";
   const openId = Number(params.get("id")) || undefined;
   const go = (s: Section, id?: number) => {
-    setParams(s === "overview" ? {} : id ? { tab: s, id: String(id) } : { tab: s });
+    const p: Record<string, string> = biz ? { b: biz } : {};
+    if (s !== "overview") p.tab = s;
+    if (id) p.id = String(id);
+    setParams(p);
+    window.scrollTo({ top: 0 });
+  };
+  const switchTo = (b: string) => {
+    setParams(b === "londis" ? {} : { b });
     window.scrollTo({ top: 0 });
   };
 
@@ -129,6 +159,10 @@ export default function Admin() {
     const prevTheme = theme?.content;
     if (theme) theme.content = "#0F3B22";
     else add("meta", { name: "theme-color", content: "#0F3B22" });
+    // Dark behind the iPhone status bar / pull-to-refresh area, so the top never shows a light strip
+    const html = document.documentElement;
+    const prevBg = html.style.backgroundColor;
+    html.style.backgroundColor = "#0F3B22";
     const prevTitle = document.title;
     document.title = "Londis Admin";
     return () => {
@@ -136,6 +170,7 @@ export default function Admin() {
       swaps.forEach(([el, href]) => el.setAttribute("href", href));
       if (theme && prevTheme) theme.content = prevTheme;
       document.title = prevTitle;
+      html.style.backgroundColor = prevBg;
     };
   }, []);
 
@@ -156,7 +191,7 @@ export default function Admin() {
 
   if (status !== "ok")
     return (
-      <div className="min-h-screen bg-gray-50">
+      <div className="admin-ui min-h-screen bg-gray-50">
         <header className="border-b bg-white">
           <div className="container flex h-20 items-center justify-between">
             <Logo />
@@ -171,20 +206,13 @@ export default function Admin() {
       </div>
     );
 
-  // Which business is open: ?b=western / ?b=nrp, else Londis (business-only admins always get their own)
-  const wanted = params.get("b") ?? "londis";
-  const current = businesses.includes(wanted) ? wanted : businesses[0];
-  const switchTo = (b: string) => {
-    setParams(b === "londis" ? {} : { b });
-    window.scrollTo({ top: 0 });
-  };
-  if (isBizId(current))
-    return <BizAdmin biz={current} email={email} options={businesses} onSwitch={switchTo} />;
-
   const initials = email.slice(0, 2).toUpperCase();
+  const siteUrl = biz ? BUSINESSES[biz].publicUrl : "/";
+  const iconBtn =
+    "grid h-9 w-9 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20 active:scale-95";
 
   return (
-    <div className="min-h-screen bg-gray-50 lg:flex">
+    <div className="admin-ui min-h-screen bg-[#F4F6F5] lg:flex">
       {/* Sidebar (desktop) */}
       <aside
         className={`sticky top-0 hidden h-screen shrink-0 flex-col bg-forest text-white transition-[width] duration-200 lg:flex ${
@@ -192,16 +220,11 @@ export default function Admin() {
         }`}
       >
         <div
-          className={`flex items-center pb-6 pt-7 ${collapsed ? "flex-col gap-3 px-3" : "justify-between gap-2 px-5"}`}
+          className={`flex items-center pb-5 pt-6 ${collapsed ? "flex-col gap-3 px-3" : "justify-between gap-2 px-4"}`}
         >
           <div className="flex min-w-0 items-center gap-3">
-            <img src="/admin-app/icon-192.png?v=2" alt="" className="h-11 w-11 shrink-0 rounded-xl shadow-lg" />
-            {!collapsed && (
-              <span className="min-w-0 leading-tight">
-                <span className="block truncate font-display text-lg font-extrabold">Londis Admin</span>
-                <span className="block text-xs text-white/60">Bath Lane</span>
-              </span>
-            )}
+            <img src="/admin-app/icon-192.png?v=2" alt="" className="h-10 w-10 shrink-0 rounded-xl shadow-lg" />
+            {!collapsed && <span className="truncate text-lg font-extrabold tracking-tight">Admin</span>}
           </div>
           <button
             type="button"
@@ -213,11 +236,16 @@ export default function Admin() {
             {collapsed ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
           </button>
         </div>
-        {!collapsed && (
-          <BizSwitcher value="londis" options={businesses} onChange={switchTo} className="mb-4 px-3" />
-        )}
+        <div className={`mb-5 ${collapsed ? "px-3" : "px-3"}`}>
+          <BranchPicker
+            value={current}
+            options={businesses}
+            onChange={switchTo}
+            variant={collapsed ? "collapsed" : "sidebar"}
+          />
+        </div>
         <nav className="flex-1 space-y-1 px-3" aria-label="Admin sections">
-          {SECTIONS.map(({ key, label, icon: Icon }) => (
+          {sections.map(({ key, label, icon: Icon }) => (
             <button
               key={key}
               type="button"
@@ -226,7 +254,7 @@ export default function Admin() {
               title={collapsed ? label : undefined}
               aria-label={collapsed ? label : undefined}
               className={`${item} font-semibold ${
-                section === key ? "bg-white text-forest" : "text-white/80 hover:bg-white/10 hover:text-white"
+                section === key ? "bg-white text-forest shadow-sm" : "text-white/75 hover:bg-white/10 hover:text-white"
               }`}
             >
               <Icon className="h-4 w-4 shrink-0" /> {!collapsed && label}
@@ -234,14 +262,16 @@ export default function Admin() {
           ))}
         </nav>
         <div className="space-y-1 border-t border-white/10 p-3">
-          <Link
-            to="/"
+          <a
+            href={siteUrl}
+            target={biz ? "_blank" : undefined}
+            rel="noopener noreferrer"
             title={collapsed ? "View website" : undefined}
             aria-label={collapsed ? "View website" : undefined}
             className={`${item} text-white/80 hover:bg-white/10`}
           >
             <ExternalLink className="h-4 w-4 shrink-0" /> {!collapsed && "View website"}
-          </Link>
+          </a>
           <button
             type="button"
             onClick={() => location.reload()}
@@ -269,46 +299,31 @@ export default function Admin() {
       </aside>
 
       <div className="min-w-0 flex-1">
-        {/* Top bar (mobile / installed app) */}
-        <header className="sticky top-0 z-30 bg-forest pt-[calc(env(safe-area-inset-top)+6px)] text-white lg:hidden">
-          <div className="flex h-12 items-center justify-between px-4 pb-1">
-            <span className="flex items-center gap-2.5">
-              <img src="/admin-app/icon-192.png?v=2" alt="" className="h-8 w-8 rounded-[9px] ring-1 ring-white/15" />
-              <span className="leading-tight">
-                <span className="block font-display text-base font-extrabold">Londis Admin</span>
-                <span className="block text-[11px] text-white/60">
-                  {SECTIONS.find((x) => x.key === section)?.label}
-                </span>
-              </span>
-            </span>
-            <span className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => location.reload()}
-                className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20 active:rotate-180"
-                aria-label="Refresh"
-              >
+        {/* Top bar (phone / installed app): solid dark, reaches under the iPhone status bar */}
+        <header className="sticky top-0 z-30 bg-forest pt-[env(safe-area-inset-top)] text-white shadow-[0_1px_0_rgba(255,255,255,0.06)] lg:hidden">
+          <div className="flex h-[58px] items-center justify-between gap-3 px-4">
+            <BranchPicker value={current} options={businesses} onChange={switchTo} variant="header" />
+            <span className="flex shrink-0 items-center gap-2">
+              <button type="button" onClick={() => location.reload()} className={iconBtn} aria-label="Refresh">
                 <RefreshCw className="h-4 w-4" />
               </button>
-              <a
-                href="/cdn-cgi/access/logout"
-                className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20"
-                aria-label="Sign out"
-              >
+              <a href="/cdn-cgi/access/logout" className={iconBtn} aria-label="Sign out">
                 <LogOut className="h-4 w-4" />
               </a>
             </span>
           </div>
-          <BizSwitcher value="londis" options={businesses} onChange={switchTo} className="px-4 pb-2" />
         </header>
 
-        {/* Bottom tabs (mobile / installed app) */}
+        {/* Bottom tabs (phone / installed app): dark to match the top bar */}
         <nav
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white pb-[var(--safe-b)] lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-forest pb-[var(--safe-b)] lg:hidden"
           aria-label="Admin sections"
         >
-          <div className="grid h-[var(--tabbar-h)] grid-cols-7">
-            {SECTIONS.map(({ key, short, icon: Icon }) => {
+          <div
+            className="grid h-[var(--tabbar-h)]"
+            style={{ gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` }}
+          >
+            {sections.map(({ key, short, icon: Icon }) => {
               const on = section === key;
               return (
                 <button
@@ -317,10 +332,10 @@ export default function Admin() {
                   onClick={() => go(key)}
                   aria-current={on ? "page" : undefined}
                   className={`relative flex flex-col items-center justify-center gap-0.5 text-[10px] tracking-wide transition ${
-                    on ? "font-bold text-brand" : "font-medium text-ink/45"
+                    on ? "font-bold text-white" : "font-medium text-white/50"
                   }`}
                 >
-                  {on && <span className="absolute top-0 h-[3px] w-8 rounded-b-full bg-brand" />}
+                  {on && <span className="absolute top-0 h-[3px] w-8 rounded-b-full bg-sun" />}
                   <Icon className="h-[21px] w-[21px]" strokeWidth={on ? 2.25 : 1.75} />
                   {short}
                 </button>
@@ -332,17 +347,34 @@ export default function Admin() {
         <main
           className={`mx-auto px-4 pb-28 pt-6 md:px-8 md:pt-10 lg:pb-10 ${section === "hours" ? "max-w-4xl" : "max-w-6xl"}`}
         >
-          {section === "overview" && <Overview email={email} go={go} />}
-          {section === "hours" && <Editor email={email} />}
-          {section === "candidates" && <Candidates openId={openId} />}
-          {section === "roles" && <Roles />}
-          {section === "security" && <Security email={email} />}
-          {section === "visitors" && <Visitors />}
-          {section === "reviews" && (
-            <div className="space-y-10">
-              <GooglePosts />
-              <Reviews />
-            </div>
+          {biz ? (
+            <>
+              {section === "overview" && <BizOverview biz={biz} email={email} go={go} />}
+              {section === "visitors" && <Visitors q={`?b=${biz}`} />}
+              {section === "reviews" && (
+                <div className="space-y-10">
+                  <GooglePosts profile={PROFILES[biz]} />
+                  <Reviews profile={PROFILES[biz]} />
+                </div>
+              )}
+              {section === "hours" && <BizEditor biz={biz} />}
+              {section === "security" && <Security email={email} />}
+            </>
+          ) : (
+            <>
+              {section === "overview" && <Overview email={email} go={go} />}
+              {section === "hours" && <Editor email={email} />}
+              {section === "candidates" && <Candidates openId={openId} />}
+              {section === "roles" && <Roles />}
+              {section === "security" && <Security email={email} />}
+              {section === "visitors" && <Visitors />}
+              {section === "reviews" && (
+                <div className="space-y-10">
+                  <GooglePosts />
+                  <Reviews />
+                </div>
+              )}
+            </>
           )}
         </main>
       </div>

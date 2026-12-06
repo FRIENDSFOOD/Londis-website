@@ -123,6 +123,7 @@ export default {
     // Western Local / NRP Agro websites (chosen by web address). Their admin lives in the main admin.
     const other = bizForHost(url.hostname);
     if (other) {
+      if (pathname === "/api/hit") return visits.bizHit(request, env, other);
       if (pathname.startsWith("/api/") && pathname !== "/api/biz-settings")
         return json({ error: "Not found" }, 404, apiHeaders);
       if (pathname !== "/api/biz-settings") return serveBizSite(request, env, other);

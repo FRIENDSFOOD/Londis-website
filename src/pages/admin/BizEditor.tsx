@@ -88,7 +88,7 @@ export default function BizEditor({ biz }: { biz: BizId }) {
     }
   };
 
-  const site = `https://${b.hosts[0]}`;
+  const site = b.publicUrl;
 
   return (
     <div className="space-y-6 pb-28">
@@ -100,7 +100,7 @@ export default function BizEditor({ biz }: { biz: BizId }) {
           </p>
         </div>
         <a href={site} target="_blank" rel="noopener noreferrer" className="btn-ghost px-4 py-2 text-sm">
-          <ExternalLink className="h-4 w-4" /> {b.hosts[0]}
+          <ExternalLink className="h-4 w-4" /> {b.publicUrl.replace("https://", "")}
         </a>
       </div>
 
@@ -366,10 +366,10 @@ export default function BizEditor({ biz }: { biz: BizId }) {
         )}
       </Card>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3 backdrop-blur">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
+      <div className="fixed inset-x-0 bottom-[calc(var(--tabbar-h)+var(--safe-b))] z-30 border-t border-gray-200 bg-white lg:bottom-0 lg:left-64">
+        <div className="container flex max-w-4xl items-center justify-between gap-4 py-2.5 lg:py-4">
           <span className="text-sm text-ink/70">{dirty ? "You have unsaved changes" : "All changes saved"}</span>
-          <button type="button" className="btn-primary px-5 py-2.5" onClick={save} disabled={saving || !dirty}>
+          <button type="button" className="btn-primary" onClick={save} disabled={saving || !dirty}>
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save
           </button>
         </div>

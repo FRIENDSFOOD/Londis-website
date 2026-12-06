@@ -52,7 +52,7 @@ export const LONDIS: GoogleProfile = {
   ],
 };
 
-const link = (id: BizId) => `https://${BUSINESSES[id].hosts[0]}/review`;
+const link = (id: BizId) => `${BUSINESSES[id].publicUrl}/review`;
 
 export const PROFILES: Record<BizId, GoogleProfile> = {
   western: {

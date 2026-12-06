@@ -1,0 +1,22 @@
+/* Admin app typeface (loaded only on admin pages) */
+.admin-ui,
+.admin-ui h1,
+.admin-ui h2,
+.admin-ui h3,
+.admin-ui h4,
+.admin-ui .font-display,
+.admin-ui button,
+.admin-ui input,
+.admin-ui select,
+.admin-ui textarea {
+  font-family: "Plus Jakarta Sans", Inter, system-ui, -apple-system, sans-serif;
+}
+.admin-ui h1 {
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+.admin-ui h2,
+.admin-ui h3 {
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}

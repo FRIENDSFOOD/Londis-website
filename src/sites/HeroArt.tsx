@@ -35,7 +35,17 @@ export function FieldsArt({ className = "" }: { className?: string }) {
         {/* sun with rays */}
         <g transform="translate(330 150)">
           {Array.from({ length: 12 }, (_, i) => (
-            <rect key={i} x="-3" y="-118" width="6" height="34" rx="3" fill="#FFD66B" opacity="0.55" transform={`rotate(${i * 30})`} />
+            <rect
+              key={i}
+              x="-3"
+              y="-118"
+              width="6"
+              height="34"
+              rx="3"
+              fill="#FFD66B"
+              opacity="0.55"
+              transform={`rotate(${i * 30})`}
+            />
           ))}
           <circle r="66" fill="url(#sun)" />
         </g>
@@ -88,17 +98,22 @@ export function ShopArt({ className = "" }: { className?: string }) {
         {/* sign */}
         <rect x="80" y="88" width="320" height="56" rx="10" fill="#C8102E" />
         <rect x="80" y="88" width="320" height="56" rx="10" fill="none" stroke="#FFC72C" strokeWidth="4" />
-        <text x="240" y="126" textAnchor="middle" fontFamily="Poppins, Arial, sans-serif" fontWeight="800" fontSize="28" fill="#FFFFFF" letterSpacing="2">
+        <text
+          x="240"
+          y="126"
+          textAnchor="middle"
+          fontFamily="Poppins, Arial, sans-serif"
+          fontWeight="800"
+          fontSize="28"
+          fill="#FFFFFF"
+          letterSpacing="2"
+        >
           WESTERN LOCAL
         </text>
         {/* awning */}
         <g>
           {Array.from({ length: 8 }, (_, i) => (
-            <path
-              key={i}
-              d={`M${80 + i * 40} 160 h40 v26 a20 20 0 0 1 -40 0z`}
-              fill={i % 2 ? "#FFFFFF" : "#C8102E"}
-            />
+            <path key={i} d={`M${80 + i * 40} 160 h40 v26 a20 20 0 0 1 -40 0z`} fill={i % 2 ? "#FFFFFF" : "#C8102E"} />
           ))}
         </g>
         {/* windows with shelves */}
@@ -129,7 +144,15 @@ export function ShopArt({ className = "" }: { className?: string }) {
         <rect x="214" y="222" width="52" height="96" rx="4" fill="url(#win)" opacity="0.9" />
         <circle cx="262" cy="300" r="4" fill="#FFC72C" />
         <rect x="216" y="240" width="48" height="18" rx="3" fill="#16A34A" />
-        <text x="240" y="253" textAnchor="middle" fontFamily="Arial, sans-serif" fontWeight="700" fontSize="11" fill="#fff">
+        <text
+          x="240"
+          y="253"
+          textAnchor="middle"
+          fontFamily="Arial, sans-serif"
+          fontWeight="700"
+          fontSize="11"
+          fill="#fff"
+        >
           OPEN
         </text>
         {/* pavement */}

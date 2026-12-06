@@ -78,8 +78,7 @@ function startLang(langs: Lang[]): Lang {
   return (langs as string[]).includes(nav) ? (nav as Lang) : "en";
 }
 
-const productName = (p: BizProduct, lang: Lang) =>
-  (lang === "ta" && p.nameTa) || (lang === "si" && p.nameSi) || p.name;
+const productName = (p: BizProduct, lang: Lang) => (lang === "ta" && p.nameTa) || (lang === "si" && p.nameSi) || p.name;
 
 export default function BizSite({ id }: { id: BizId }) {
   const b = BUSINESSES[id];
@@ -94,6 +93,18 @@ export default function BizSite({ id }: { id: BizId }) {
       .then((r) => (r.ok ? r.json() : null))
       .then((r: { data?: BizSettings } | null) => r?.data && setS(r.data))
       .catch(() => undefined);
+    // Cookieless visit count (same method as the Londis site); skipped if the browser asks not to be tracked
+    const nav = navigator as Navigator & { doNotTrack?: string; globalPrivacyControl?: boolean };
+    if (nav.doNotTrack !== "1" && !nav.globalPrivacyControl) {
+      const body = JSON.stringify({ path: "/", ref: document.referrer });
+      if (!nav.sendBeacon?.("/api/hit", new Blob([body], { type: "application/json" })))
+        fetch("/api/hit", {
+          method: "POST",
+          body,
+          headers: { "content-type": "application/json" },
+          keepalive: true,
+        }).catch(() => undefined);
+    }
     const t = setInterval(() => tick((n) => n + 1), 60_000);
     return () => clearInterval(t);
   }, [id]);
@@ -151,7 +162,11 @@ export default function BizSite({ id }: { id: BizId }) {
           </a>
           <div className="flex items-center gap-2">
             {b.languages.length > 1 && (
-              <div className="flex rounded-full bg-gray-100 p-1 text-xs font-semibold" role="group" aria-label="Language">
+              <div
+                className="flex rounded-full bg-gray-100 p-1 text-xs font-semibold"
+                role="group"
+                aria-label="Language"
+              >
                 {b.languages.map((l) => (
                   <button
                     key={l}
@@ -166,7 +181,10 @@ export default function BizSite({ id }: { id: BizId }) {
                 ))}
               </div>
             )}
-            <a href={telHref(s.phone, b.address.countryCode)} className={`${btn} hidden bg-[var(--p)] py-2 text-white sm:inline-flex`}>
+            <a
+              href={telHref(s.phone, b.address.countryCode)}
+              className={`${btn} hidden bg-[var(--p)] py-2 text-white sm:inline-flex`}
+            >
               <Phone className="h-4 w-4" /> {w.call}
             </a>
           </div>
@@ -182,28 +200,43 @@ export default function BizSite({ id }: { id: BizId }) {
           />
           <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 md:grid-cols-[1.15fr_1fr] md:py-20">
             <div>
-            <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-sm font-medium">
-              <span className={`h-2.5 w-2.5 rounded-full ${status.open ? "bg-emerald-400" : "bg-red-400"}`} />
-              {statusText}
-            </p>
-            <h1 className="mt-5 max-w-3xl font-display text-4xl font-extrabold leading-tight md:text-6xl">{b.name}</h1>
-            <p className="mt-3 max-w-2xl text-lg text-white/80 md:text-xl">{tagline}</p>
-            <p className="mt-2 flex items-center gap-2 text-white/70">
-              <MapPin className="h-4 w-4 shrink-0" /> {[...b.address.lines, b.address.postcode].join(", ")}
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <a href={telHref(s.phone, b.address.countryCode)} className={`${btn} bg-white text-[var(--d)] hover:bg-white/90`}>
-                <Phone className="h-4 w-4" /> {w.call} {s.phone}
-              </a>
-              {s.whatsapp && (
-                <a href={wa} target="_blank" rel="noopener noreferrer" className={`${btn} bg-[#25D366] text-[#0B2E1A] hover:brightness-95`}>
-                  <MessageCircle className="h-4 w-4" /> WhatsApp
+              <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-sm font-medium">
+                <span className={`h-2.5 w-2.5 rounded-full ${status.open ? "bg-emerald-400" : "bg-red-400"}`} />
+                {statusText}
+              </p>
+              <h1 className="mt-5 max-w-3xl font-display text-4xl font-extrabold leading-tight md:text-6xl">
+                {b.name}
+              </h1>
+              <p className="mt-3 max-w-2xl text-lg text-white/80 md:text-xl">{tagline}</p>
+              <p className="mt-2 flex items-center gap-2 text-white/70">
+                <MapPin className="h-4 w-4 shrink-0" /> {[...b.address.lines, b.address.postcode].join(", ")}
+              </p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <a
+                  href={telHref(s.phone, b.address.countryCode)}
+                  className={`${btn} bg-white text-[var(--d)] hover:bg-white/90`}
+                >
+                  <Phone className="h-4 w-4" /> {w.call} {s.phone}
                 </a>
-              )}
-              <a href={dirUrl} target="_blank" rel="noopener noreferrer" className={`${btn} border-2 border-white/70 text-white hover:bg-white hover:text-[var(--d)]`}>
-                <Navigation className="h-4 w-4" /> {w.directions}
-              </a>
-            </div>
+                {s.whatsapp && (
+                  <a
+                    href={wa}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`${btn} bg-[#25D366] text-[#0B2E1A] hover:brightness-95`}
+                  >
+                    <MessageCircle className="h-4 w-4" /> WhatsApp
+                  </a>
+                )}
+                <a
+                  href={dirUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`${btn} border-2 border-white/70 text-white hover:bg-white hover:text-[var(--d)]`}
+                >
+                  <Navigation className="h-4 w-4" /> {w.directions}
+                </a>
+              </div>
             </div>
             <Art className="w-full max-w-md justify-self-center drop-shadow-2xl md:max-w-none" />
           </div>
@@ -212,7 +245,9 @@ export default function BizSite({ id }: { id: BizId }) {
         {/* Why choose us */}
         <section className="border-b border-black/5 bg-[var(--l)]" aria-labelledby="why">
           <div className="mx-auto max-w-6xl px-4 py-12 md:py-14">
-            <h2 id="why" className="font-display text-2xl font-bold md:text-3xl">{tr(b.featuresTitle, lang)}</h2>
+            <h2 id="why" className="font-display text-2xl font-bold md:text-3xl">
+              {tr(b.featuresTitle, lang)}
+            </h2>
             <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {b.features.map((f) => {
                 const Icon = ICONS[f.icon] ?? Star;
@@ -234,7 +269,9 @@ export default function BizSite({ id }: { id: BizId }) {
 
         {/* Products */}
         <section className="mx-auto max-w-6xl px-4 py-14 md:py-20" aria-labelledby="products">
-          <h2 id="products" className="font-display text-3xl font-bold">{w.products}</h2>
+          <h2 id="products" className="font-display text-3xl font-bold">
+            {w.products}
+          </h2>
           <p className="mt-2 text-black/60">{w.productsIntro}</p>
           <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {s.products.map((p, i) => {
@@ -257,7 +294,9 @@ export default function BizSite({ id }: { id: BizId }) {
         {b.steps && (
           <section className="bg-[var(--d)] text-white" aria-labelledby="how">
             <div className="mx-auto max-w-6xl px-4 py-14 md:py-16">
-              <h2 id="how" className="font-display text-3xl font-bold">{w.howTo}</h2>
+              <h2 id="how" className="font-display text-3xl font-bold">
+                {w.howTo}
+              </h2>
               <ol className="mt-8 grid gap-5 md:grid-cols-3">
                 {b.steps.map((st, i) => (
                   <li key={i} className="rounded-2xl bg-white/[0.07] p-6 ring-1 ring-white/10">
@@ -270,10 +309,18 @@ export default function BizSite({ id }: { id: BizId }) {
                 ))}
               </ol>
               <div className="mt-8 flex flex-wrap gap-3">
-                <a href={wa} target="_blank" rel="noopener noreferrer" className={`${btn} bg-[#25D366] text-[#0B2E1A] hover:brightness-95`}>
+                <a
+                  href={wa}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`${btn} bg-[#25D366] text-[#0B2E1A] hover:brightness-95`}
+                >
                   <MessageCircle className="h-4 w-4" /> WhatsApp
                 </a>
-                <a href={telHref(s.phone, b.address.countryCode)} className={`${btn} bg-white text-[var(--d)] hover:bg-white/90`}>
+                <a
+                  href={telHref(s.phone, b.address.countryCode)}
+                  className={`${btn} bg-white text-[var(--d)] hover:bg-white/90`}
+                >
                   <Phone className="h-4 w-4" /> {w.call}
                 </a>
               </div>
@@ -286,7 +333,9 @@ export default function BizSite({ id }: { id: BizId }) {
             <div className="flex gap-4 rounded-2xl border border-amber-300 bg-amber-50 p-5">
               <TriangleAlert className="mt-0.5 h-6 w-6 shrink-0 text-amber-600" />
               <div>
-                <h2 id="safety" className="font-display text-lg font-bold">{w.safety}</h2>
+                <h2 id="safety" className="font-display text-lg font-bold">
+                  {w.safety}
+                </h2>
                 <p className="mt-1 text-sm text-black/75">{tr(b.safety, lang)}</p>
               </div>
             </div>
@@ -303,7 +352,12 @@ export default function BizSite({ id }: { id: BizId }) {
                 <ul className="mt-6 flex flex-wrap gap-3">
                   {b.extras.map((x) => (
                     <li key={x.url}>
-                      <a href={x.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--p)] underline-offset-4 hover:underline">
+                      <a
+                        href={x.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--p)] underline-offset-4 hover:underline"
+                      >
                         {x.label} <ExternalLink className="h-3.5 w-3.5" />
                       </a>
                     </li>
@@ -318,8 +372,13 @@ export default function BizSite({ id }: { id: BizId }) {
               <table className="mt-4 w-full text-[15px]">
                 <tbody>
                   {s.hours.map((d) => (
-                    <tr key={d.day} className={`border-b border-black/5 last:border-0 ${d.day === todayName ? "font-bold text-[var(--p)]" : ""}`}>
-                      <th scope="row" className="py-2.5 pr-4 text-left font-medium">{w.days[d.day]}</th>
+                    <tr
+                      key={d.day}
+                      className={`border-b border-black/5 last:border-0 ${d.day === todayName ? "font-bold text-[var(--p)]" : ""}`}
+                    >
+                      <th scope="row" className="py-2.5 pr-4 text-left font-medium">
+                        {w.days[d.day]}
+                      </th>
                       <td className="py-2.5 text-right">
                         {d.closed || !d.periods.length
                           ? w.closed
@@ -335,21 +394,29 @@ export default function BizSite({ id }: { id: BizId }) {
 
         {/* Find us */}
         <section className="mx-auto max-w-6xl px-4 py-14 md:py-20" aria-labelledby="find">
-          <h2 id="find" className="font-display text-3xl font-bold">{w.findUs}</h2>
+          <h2 id="find" className="font-display text-3xl font-bold">
+            {w.findUs}
+          </h2>
           <div className="mt-8 grid gap-6 md:grid-cols-[1fr_1.4fr]">
             <ul className="space-y-4 text-[15px]">
               <li className="flex gap-3">
                 <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[var(--p)]" />
                 <span>
                   {b.address.lines.map((l) => (
-                    <span key={l} className="block">{l}</span>
+                    <span key={l} className="block">
+                      {l}
+                    </span>
                   ))}
-                  <span className="block">{b.address.postcode}, {b.address.country}</span>
+                  <span className="block">
+                    {b.address.postcode}, {b.address.country}
+                  </span>
                 </span>
               </li>
               <li className="flex gap-3">
                 <Phone className="mt-0.5 h-5 w-5 shrink-0 text-[var(--p)]" />
-                <a href={telHref(s.phone, b.address.countryCode)} className="font-semibold hover:underline">{s.phone}</a>
+                <a href={telHref(s.phone, b.address.countryCode)} className="font-semibold hover:underline">
+                  {s.phone}
+                </a>
               </li>
               {s.whatsapp && (
                 <li className="flex gap-3">
@@ -362,11 +429,18 @@ export default function BizSite({ id }: { id: BizId }) {
               {s.email && (
                 <li className="flex gap-3">
                   <Mail className="mt-0.5 h-5 w-5 shrink-0 text-[var(--p)]" />
-                  <a href={`mailto:${s.email}`} className="break-all font-semibold hover:underline">{s.email}</a>
+                  <a href={`mailto:${s.email}`} className="break-all font-semibold hover:underline">
+                    {s.email}
+                  </a>
                 </li>
               )}
               <li>
-                <a href={dirUrl} target="_blank" rel="noopener noreferrer" className={`${btn} bg-[var(--p)] text-white hover:brightness-110`}>
+                <a
+                  href={dirUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`${btn} bg-[var(--p)] text-white hover:brightness-110`}
+                >
                   <Navigation className="h-4 w-4" /> {w.directions}
                 </a>
               </li>
@@ -406,11 +480,23 @@ export default function BizSite({ id }: { id: BizId }) {
           <div>
             <p className="font-semibold text-white">{w.contact}</p>
             <ul className="mt-3 space-y-1.5 text-sm">
-              <li><a className="hover:text-white" href={telHref(s.phone, b.address.countryCode)}>{s.phone}</a></li>
-              {s.email && <li><a className="break-all hover:text-white" href={`mailto:${s.email}`}>{s.email}</a></li>}
+              <li>
+                <a className="hover:text-white" href={telHref(s.phone, b.address.countryCode)}>
+                  {s.phone}
+                </a>
+              </li>
+              {s.email && (
+                <li>
+                  <a className="break-all hover:text-white" href={`mailto:${s.email}`}>
+                    {s.email}
+                  </a>
+                </li>
+              )}
               {b.socials.map((x) => (
                 <li key={x.url}>
-                  <a className="hover:text-white" href={x.url} target="_blank" rel="noopener noreferrer">{x.label}</a>
+                  <a className="hover:text-white" href={x.url} target="_blank" rel="noopener noreferrer">
+                    {x.label}
+                  </a>
                 </li>
               ))}
             </ul>
@@ -427,13 +513,26 @@ export default function BizSite({ id }: { id: BizId }) {
 
       {/* Mobile call bar */}
       <div className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t border-black/10 bg-white pb-[env(safe-area-inset-bottom)] sm:hidden">
-        <a href={telHref(s.phone, b.address.countryCode)} className="flex flex-col items-center gap-0.5 py-2.5 text-xs font-semibold text-[var(--p)]">
+        <a
+          href={telHref(s.phone, b.address.countryCode)}
+          className="flex flex-col items-center gap-0.5 py-2.5 text-xs font-semibold text-[var(--p)]"
+        >
           <Phone className="h-5 w-5" /> {w.call}
         </a>
-        <a href={wa} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center gap-0.5 py-2.5 text-xs font-semibold text-[#128C4A]">
+        <a
+          href={wa}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex flex-col items-center gap-0.5 py-2.5 text-xs font-semibold text-[#128C4A]"
+        >
           <MessageCircle className="h-5 w-5" /> WhatsApp
         </a>
-        <a href={dirUrl} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center gap-0.5 py-2.5 text-xs font-semibold text-[var(--p)]">
+        <a
+          href={dirUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex flex-col items-center gap-0.5 py-2.5 text-xs font-semibold text-[var(--p)]"
+        >
           <Navigation className="h-5 w-5" /> {w.directions}
         </a>
       </div>

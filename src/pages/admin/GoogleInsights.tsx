@@ -17,17 +17,17 @@ type Insights = {
 const ENABLE_URL =
   "https://console.cloud.google.com/apis/library/businessprofileperformance.googleapis.com?project=848693618234";
 
-export default function GoogleInsights({ days }: { days: number }) {
+export default function GoogleInsights({ days, q = "" }: { days: number; q?: string }) {
   const [data, setData] = useState<Insights | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
     setData(null);
     setError("");
-    call<Insights>(`/google/insights?days=${days}`)
+    call<Insights>(`/google/insights?days=${days}${q.replace("?", "&")}`)
       .then(setData)
       .catch((e) => setError((e as Error).message));
-  }, [days]);
+  }, [days, q]);
 
   const tile = (label: string, value: number, icon: React.ReactNode) => (
     <div className="flex items-center gap-3 rounded-xl bg-gray-50 p-4">

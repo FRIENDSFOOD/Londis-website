@@ -43,6 +43,8 @@ export type BizInfo = {
   timeZone: string;
   /** Web addresses that show this website. Add the real domain here once it's connected. */
   hosts: string[];
+  /** The address to share and to link to from the admin. */
+  publicUrl: string;
   address: { lines: string[]; postcode: string; country: string; countryCode: string };
   mapQuery: string;
   /** Google Maps listing (also where /review on this site goes). */
@@ -86,6 +88,7 @@ export const BUSINESSES: Record<BizId, BizInfo> = {
     languages: ["en"],
     timeZone: "Europe/London",
     hosts: ["western.friendsfood.co.uk"],
+    publicUrl: "https://western.friendsfood.co.uk",
     address: { lines: ["12–14 Western Road", "Leicester"], postcode: "LE3 0GA", country: "United Kingdom", countryCode: "GB" },
     mapQuery: "Western Local, 12 Western Road, Leicester LE3 0GA",
     mapsUrl: "https://www.google.com/maps?cid=10659573297289592391",
@@ -143,6 +146,8 @@ export const BUSINESSES: Record<BizId, BizInfo> = {
     languages: ["en", "ta", "si"],
     timeZone: "Asia/Colombo",
     hosts: ["nrp.friendsfood.co.uk"],
+    // Temporary address until the Sri Lankan domain is bought (Cloudflare Pages project "nrpagro" shows this site)
+    publicUrl: "https://nrpagro.pages.dev",
     address: {
       lines: ["Nedunkerney Road", "Sannasi Paranthan"],
       postcode: "43075",
