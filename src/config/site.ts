@@ -132,7 +132,7 @@ export const site = {
   // TODO: paste your real links (icons are hidden while empty)
   social: {
     facebook: "",
-    instagram: "",
+    instagram: "https://www.instagram.com/rnsupermarket/",
     tiktok: "",
   },
   // Google Business listing (place ID from Google Maps)
