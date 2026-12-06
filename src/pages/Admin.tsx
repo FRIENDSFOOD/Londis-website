@@ -14,7 +14,7 @@ import BranchPicker from "./admin/BranchPicker";
 import BizOverview from "./admin/BizOverview";
 import BizEditor from "./admin/BizEditor";
 import { PROFILES } from "./admin/profile";
-import { setAdminBiz } from "./admin/api";
+import { confirmDelete, setAdminBiz } from "./admin/api";
 import { BUSINESSES, isBizId } from "@/config/businesses";
 import "@fontsource/plus-jakarta-sans/latin-400.css";
 import "@fontsource/plus-jakarta-sans/latin-500.css";
@@ -801,7 +801,7 @@ function Editor({ email }: { email: string }) {
                   {past && <span className="rounded-full bg-gray-200 px-2 py-0.5 text-xs font-semibold">Past</span>}
                   <button
                     className="grid h-10 w-10 place-items-center rounded-full text-ink/70 hover:bg-red-50 hover:text-red-700"
-                    onClick={() => update((d) => (d.seasonalHours.splice(i, 1), d))}
+                    onClick={() => confirmDelete("these holiday hours") && update((d) => (d.seasonalHours.splice(i, 1), d))}
                     aria-label="Delete"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -1022,7 +1022,7 @@ function Editor({ email }: { email: string }) {
                   </button>
                   <button
                     className="grid h-10 w-10 place-items-center rounded-full text-ink/70 hover:bg-red-50 hover:text-red-700"
-                    onClick={() => update((d) => (d.services.splice(i, 1), d))}
+                    onClick={() => confirmDelete("this service") && update((d) => (d.services.splice(i, 1), d))}
                     aria-label="Delete service"
                   >
                     <Trash2 className="h-4 w-4" />

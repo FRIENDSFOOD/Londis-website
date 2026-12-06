@@ -24,3 +24,7 @@ export type Counts = { applications: number; interest: number; shortlisted: numb
 
 export const fmtDate = (iso: string) =>
   new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+/** Ask before removing something. Returns true if the person confirmed. */
+export const confirmDelete = (what: string) =>
+  window.confirm(`Delete ${what}?\n\nIt's removed when you press Save. You can leave the page without saving to undo it.`);

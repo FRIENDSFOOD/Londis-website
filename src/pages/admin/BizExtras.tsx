@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { confirmDelete } from "./api";
 import { ArrowDown, ArrowUp, CalendarPlus, Plus, Trash2 } from "lucide-react";
 import type { SeasonalHours, Service } from "@/config/site";
 import { SERVICE_ICONS } from "@/components/ServiceLogo";
@@ -116,7 +117,7 @@ export function SeasonalEditor({
                 <button
                   type="button"
                   className="grid h-10 w-10 place-items-center rounded-full text-ink/70 hover:bg-red-50 hover:text-red-700"
-                  onClick={() => onChange(list.filter((_, k) => k !== i))}
+                  onClick={() => confirmDelete(`the holiday hours for "${x.name || "this date"}"`) && onChange(list.filter((_, k) => k !== i))}
                   aria-label="Delete"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -276,7 +277,7 @@ export function ServicesEditor({ list, onChange }: { list: Service[]; onChange: 
                 <button
                   type="button"
                   className="grid h-10 w-10 place-items-center rounded-full text-ink/70 hover:bg-red-50 hover:text-red-700"
-                  onClick={() => onChange(list.filter((_, k) => k !== i))}
+                  onClick={() => confirmDelete(`the service "${sv.name || "untitled"}"`) && onChange(list.filter((_, k) => k !== i))}
                   aria-label="Delete service"
                 >
                   <Trash2 className="h-4 w-4" />

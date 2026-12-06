@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Eye, Smartphone, Users } from "lucide-react";
+import { Eye, Globe, MapPin, MousePointerClick, Phone, Smartphone, Users } from "lucide-react";
 import { call, fmtDate } from "./api";
-import GoogleInsights from "./GoogleInsights";
+import GoogleInsights, { useGoogleInsights } from "./GoogleInsights";
 
 /** Admin: how many people visit the website (cookieless daily counts). */
 
@@ -62,9 +62,21 @@ function Bars({ rows, total, label }: { rows: { name: string; value: number }[];
   );
 }
 
+type View = "website" | "google";
+
 export default function Visitors({ q = "" }: { q?: string }) {
   const [days, setDays] = useState(30);
+  const [view, setView] = useState<View>(() => (sessionStorage.getItem("visitors:view") as View) || "website");
+  const pick = (v: View) => {
+    setView(v);
+    try {
+      sessionStorage.setItem("visitors:view", v);
+    } catch {
+      // ignore
+    }
+  };
   const { data, error } = useVisitStats(days, q);
+  const g = useGoogleInsights(days, q);
 
   if (error) return <p className="card p-6 text-sm text-red-700">Couldn't load visitor numbers: {error}</p>;
   if (!data) return <p className="p-6 text-sm text-ink/60">Loading visitor numbers…</p>;
@@ -91,8 +103,7 @@ export default function Visitors({ q = "" }: { q?: string }) {
         <div>
           <h1 className="text-3xl">Visitors</h1>
           <p className="mt-1 text-sm text-ink/70">
-            Your website and your Google listing. Website visits are counted without cookies.
-            {data.countingSince && ` Counting since ${fmtDate(data.countingSince)}.`}
+            People who visited your website, and people who saw your Google profile — counted separately.
           </p>
         </div>
         <div className="flex rounded-full bg-gray-100 p-1 text-sm" role="group" aria-label="Time period">
@@ -110,6 +121,73 @@ export default function Visitors({ q = "" }: { q?: string }) {
         </div>
       </div>
 
+      {/* The two kinds of visit side by side */}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <button
+          type="button"
+          onClick={() => pick("website")}
+          aria-pressed={view === "website"}
+          className={`card flex items-center gap-4 p-5 text-left transition ${view === "website" ? "ring-2 ring-brand" : "hover:ring-1 hover:ring-black/10"}`}
+        >
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-brand-light text-brand">
+            <Globe className="h-6 w-6" />
+          </span>
+          <span>
+            <span className="block text-xs font-semibold uppercase tracking-wide text-ink/60">Website visits</span>
+            <span className="block text-3xl font-bold leading-tight">{data.period.visitors}</span>
+            <span className="block text-xs text-ink/60">people on your website · last {days} days</span>
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => pick("google")}
+          aria-pressed={view === "google"}
+          className={`card flex items-center gap-4 p-5 text-left transition ${view === "google" ? "ring-2 ring-[#1a73e8]" : "hover:ring-1 hover:ring-black/10"}`}
+        >
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#e8f0fe] text-[#1a73e8]">
+            <MapPin className="h-6 w-6" />
+          </span>
+          <span>
+            <span className="block text-xs font-semibold uppercase tracking-wide text-ink/60">Google profile views</span>
+            <span className="block text-3xl font-bold leading-tight">{g.data ? g.data.totals.views : g.error ? "—" : "…"}</span>
+            <span className="block text-xs text-ink/60">
+              {g.data ? (
+                <>
+                  <Phone className="inline h-3 w-3" /> {g.data.totals.calls} calls ·{" "}
+                  <MousePointerClick className="inline h-3 w-3" /> {g.data.totals.website} website clicks
+                </>
+              ) : (
+                `on Search & Maps · last ${days} days`
+              )}
+            </span>
+          </span>
+        </button>
+      </div>
+
+      <div className="flex rounded-full bg-gray-100 p-1 text-sm font-semibold sm:w-fit" role="tablist" aria-label="Which visits">
+        {(
+          [
+            ["website", "Website"],
+            ["google", "Google profile"],
+          ] as const
+        ).map(([k, label]) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={view === k}
+            onClick={() => pick(k)}
+            className={`flex-1 rounded-full px-5 py-2 sm:flex-none ${view === k ? "bg-white text-brand shadow" : "text-ink/60"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {view === "google" ? (
+        <GoogleInsights data={g.data} error={g.error} />
+      ) : (
+        <>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {tile("Visitors today", data.today.visitors, `${data.today.views} page views`, <Users className="h-5 w-5" />)}
         {tile("Last 7 days", data.week.visitors, `${data.week.views} page views`, <Users className="h-5 w-5" />)}
@@ -143,8 +221,6 @@ export default function Visitors({ q = "" }: { q?: string }) {
         </div>
       </section>
 
-      <GoogleInsights days={days} q={q} />
-
       <div className="grid gap-4 md:grid-cols-2">
         <section className="card p-6">
           <h2 className="mb-4 text-lg">Most viewed pages</h2>
@@ -168,9 +244,11 @@ export default function Visitors({ q = "" }: { q?: string }) {
       </div>
 
       <p className="text-xs text-ink/50">
-        A visitor is counted once per day. Search engines and bots are left out, and so are people whose browser asks
+        {data.countingSince && `Website visits counted since ${fmtDate(data.countingSince)}, without cookies. `}A visitor is counted once per day. Search engines and bots are left out, and so are people whose browser asks
         not to be tracked, so real numbers may be slightly higher.
       </p>
+        </>
+      )}
     </div>
   );
 }

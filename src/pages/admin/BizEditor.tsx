@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ArrowDown, ArrowUp, ExternalLink, Loader2, Plus, Save, Trash2 } from "lucide-react";
 import { BUSINESSES, PRODUCT_ICONS, validateBizSettings, type BizId, type BizSettings } from "@/config/businesses";
-import { call, fmtDate } from "./api";
+import { call, confirmDelete, fmtDate } from "./api";
 import { HygieneEditor, SeasonalEditor, ServicesEditor } from "./BizExtras";
 
 type Sync = { ok: boolean; at: string; error?: string } | null;
@@ -228,7 +228,7 @@ export default function BizEditor({ biz }: { biz: BizId }) {
                           type="button"
                           className="grid h-8 w-8 place-items-center rounded-lg text-ink/50 hover:bg-red-50 hover:text-red-700"
                           aria-label="Remove this time"
-                          onClick={() => update((x) => void x.hours[i].periods.splice(k, 1))}
+                          onClick={() => confirmDelete(`this opening time on ${d.day}`) && update((x) => void x.hours[i].periods.splice(k, 1))}
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -360,7 +360,7 @@ export default function BizEditor({ biz }: { biz: BizId }) {
                 <button
                   type="button"
                   className="ml-auto inline-flex items-center gap-1.5 rounded-lg px-3 text-sm text-red-700 hover:bg-red-50"
-                  onClick={() => update((d) => void d.products.splice(i, 1))}
+                  onClick={() => confirmDelete(`the product "${p.name || "untitled"}"`) && update((d) => void d.products.splice(i, 1))}
                 >
                   <Trash2 className="h-4 w-4" /> Remove
                 </button>

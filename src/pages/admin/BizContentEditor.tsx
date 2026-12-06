@@ -13,7 +13,7 @@ import {
   type L,
   type Lang,
 } from "@/config/businesses";
-import { ADMIN_API, call, fmtDate, withBiz } from "./api";
+import { ADMIN_API, call, confirmDelete, fmtDate, withBiz } from "./api";
 
 type Sync = { ok: boolean; at: string; error?: string } | null;
 
@@ -251,7 +251,7 @@ export default function BizContentEditor({ biz }: { biz: BizId }) {
             {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />} Upload new photo
           </button>
           {c.heroImage && (
-            <button type="button" className="btn-ghost px-4 py-2 text-sm" onClick={() => edit((d) => void (d.heroImage = ""))}>
+            <button type="button" className="btn-ghost px-4 py-2 text-sm" onClick={() => window.confirm("Remove your uploaded photo and use the built-in one?") && edit((d) => void (d.heroImage = ""))}>
               Use the built-in photo
             </button>
           )}
@@ -297,7 +297,7 @@ export default function BizContentEditor({ biz }: { biz: BizId }) {
                 i={i}
                 n={c.features.length}
                 move={(dir) => edit((d) => swap(d.features, i, dir))}
-                remove={() => edit((d) => void d.features.splice(i, 1))}
+                remove={() => confirmDelete(`the reason "${f.title.en || "untitled"}"`) && edit((d) => void d.features.splice(i, 1))}
               />
             </div>
             <LText label="Title" value={f.title} langs={langs} max={60} onChange={(v) => edit((d) => void (d.features[i].title = v))} />
@@ -325,7 +325,7 @@ export default function BizContentEditor({ biz }: { biz: BizId }) {
                   i={i}
                   n={c.steps.length}
                   move={(dir) => edit((d) => swap(d.steps, i, dir))}
-                  remove={() => edit((d) => void d.steps.splice(i, 1))}
+                  remove={() => confirmDelete(`step ${i + 1}`) && edit((d) => void d.steps.splice(i, 1))}
                 />
               </div>
               <LText label="Title" value={x.title} langs={langs} max={80} onChange={(v) => edit((d) => void (d.steps[i].title = v))} />
@@ -375,7 +375,7 @@ export default function BizContentEditor({ biz }: { biz: BizId }) {
                 type="button"
                 className="btn-ghost px-2 text-red-700"
                 aria-label="Remove line"
-                onClick={() => edit((d) => void d.address.lines.splice(i, 1))}
+                onClick={() => confirmDelete("this address line") && edit((d) => void d.address.lines.splice(i, 1))}
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -417,7 +417,7 @@ export default function BizContentEditor({ biz }: { biz: BizId }) {
               type="button"
               className="btn-ghost px-2 text-red-700"
               aria-label="Remove link"
-              onClick={() => edit((d) => void d.socials.splice(i, 1))}
+              onClick={() => confirmDelete(`the ${x.label} link`) && edit((d) => void d.socials.splice(i, 1))}
             >
               <Trash2 className="h-4 w-4" />
             </button>

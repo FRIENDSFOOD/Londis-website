@@ -5,7 +5,7 @@ import { call, fmtDate } from "./api";
 /** Admin: how many people saw and used the shop on Google Search & Maps. */
 
 type Day = { day: string; search: number; maps: number; calls: number; directions: number; website: number };
-type Insights = {
+export type Insights = {
   days: number;
   from: string;
   to: string;
@@ -17,10 +17,9 @@ type Insights = {
 const ENABLE_URL =
   "https://console.cloud.google.com/apis/library/businessprofileperformance.googleapis.com?project=848693618234";
 
-export default function GoogleInsights({ days, q = "" }: { days: number; q?: string }) {
+export function useGoogleInsights(days: number, q = "") {
   const [data, setData] = useState<Insights | null>(null);
   const [error, setError] = useState("");
-
   useEffect(() => {
     setData(null);
     setError("");
@@ -28,6 +27,11 @@ export default function GoogleInsights({ days, q = "" }: { days: number; q?: str
       .then(setData)
       .catch((e) => setError((e as Error).message));
   }, [days, q]);
+  return { data, error };
+}
+
+export default function GoogleInsights({ data, error }: { data: Insights | null; error: string }) {
+  const max = data ? Math.max(1, ...data.series.map((d) => d.search + d.maps)) : 1;
 
   const tile = (label: string, value: number, icon: React.ReactNode) => (
     <div className="flex items-center gap-3 rounded-xl bg-gray-50 p-4">
@@ -44,7 +48,7 @@ export default function GoogleInsights({ days, q = "" }: { days: number; q?: str
   return (
     <section className="card p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg">On Google Search &amp; Maps</h2>
+        <h2 className="text-lg">Google profile (Search &amp; Maps)</h2>
         {data && (
           <span className="text-xs text-ink/50">
             {fmtDate(data.from)} – {fmtDate(data.to)} · Google's figures arrive a few days late
@@ -81,6 +85,32 @@ export default function GoogleInsights({ days, q = "" }: { days: number; q?: str
             {tile("Calls from Google", data.totals.calls, <Phone className="h-5 w-5" />)}
             {tile("Website clicks", data.totals.website, <MousePointerClick className="h-5 w-5" />)}
           </div>
+
+          {data.series.length > 0 && (
+            <div className="mt-6">
+              <h3 className="text-sm font-semibold">Profile views per day</h3>
+              <div className="mt-3 flex h-36 items-end gap-[3px]" role="img" aria-label="Google profile views per day">
+                {data.series.map((d) => {
+                  const v = d.search + d.maps;
+                  return (
+                    <div key={d.day} className="group relative flex h-full flex-1 items-end">
+                      <div
+                        className="w-full rounded-t bg-[#1a73e8]/75 group-hover:bg-[#1a73e8]"
+                        style={{ height: `${v ? Math.max(4, (v / max) * 100) : 1}%` }}
+                      />
+                      <span className="pointer-events-none absolute -top-8 left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-ink px-2 py-1 text-xs text-white group-hover:block">
+                        {fmtDate(d.day)}: {v} views · {d.calls} calls · {d.directions} directions
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="mt-2 flex justify-between text-xs text-ink/50">
+                <span>{fmtDate(data.series[0].day)}</span>
+                <span>{fmtDate(data.series[data.series.length - 1].day)}</span>
+              </div>
+            </div>
+          )}
 
           {data.keywords.length > 0 && (
             <div className="mt-6">
