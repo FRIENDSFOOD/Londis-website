@@ -256,7 +256,7 @@ export default function BizSite({ id }: { id: BizId }) {
                   )}
                 </h1>
                 {slogan && (
-                  <p className="slogan mt-4 max-w-2xl font-display text-xl font-semibold italic text-[var(--a)] md:text-2xl">
+                  <p className="slogan mt-4 max-w-2xl text-[var(--a)]">
                     {slogan}
                   </p>
                 )}

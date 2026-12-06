@@ -202,13 +202,63 @@ html:lang(ta) main :is(h3, li .font-display.font-bold) {
 :lang(ta) main h3 + p {
   font-size: 14px;
 }
-/* Slogan: Tamil uses the bold serif heading face, upright (Tamil has no italics) */
+/* ---------- Slogan: stylish display fonts (self-hosted) ----------
+   English: Playfair Display italic · Tamil: Arima · Sinhala: Abhaya Libre */
+@font-face {
+  font-family: "Slogan Display";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url("./fonts/playfair-display-latin-600-italic.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122;
+}
+@font-face {
+  font-family: "Slogan Display";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url("./fonts/arima-tamil-600-normal.woff2") format("woff2");
+  unicode-range: U+0964-0965, U+0B82-0BFA, U+200C-200D, U+20B9, U+25CC;
+}
+@font-face {
+  font-family: "Slogan Display";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url("./fonts/abhaya-libre-sinhala-700-normal.woff2") format("woff2");
+  unicode-range: U+0964-0965, U+0D81-0DF4, U+1CF2, U+200C-200D, U+25CC;
+}
+#top .slogan,
 :lang(ta) #top .slogan,
 :lang(si) #top .slogan {
-  font-style: normal;
+  font-family: "Slogan Display", Georgia, serif;
+  font-style: normal; /* the English face is already drawn italic */
   font-weight: 600;
-  line-height: 1.5;
+  letter-spacing: 0.01em;
+  line-height: 1.35;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
+}
+#top .slogan {
+  font-size: 1.6rem;
+}
+@media (min-width: 768px) {
+  #top .slogan {
+    font-size: 2.1rem;
+  }
 }
 :lang(ta) #top .slogan {
-  font-family: "Poppins", "Noto Serif Tamil", "Tiro Tamil", system-ui, sans-serif;
+  font-size: 1.45rem;
+  line-height: 1.5;
+}
+:lang(si) #top .slogan {
+  font-size: 1.7rem;
+  line-height: 1.45;
+}
+@media (min-width: 768px) {
+  :lang(ta) #top .slogan {
+    font-size: 1.6rem;
+  }
+  :lang(si) #top .slogan {
+    font-size: 2.15rem;
+  }
 }

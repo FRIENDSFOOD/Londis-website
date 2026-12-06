@@ -376,7 +376,7 @@ export default function WesternSite() {
                 on Western Road
               </h1>
               {b.slogan?.en && (
-                <p className="mt-5 text-xl font-extrabold tracking-tight md:text-2xl" style={{ color: YELLOW }}>
+                <p className="slogan-script mt-6 block text-[1.6rem] md:text-[2rem] lg:whitespace-nowrap" style={{ color: YELLOW }}>
                   {b.slogan.en}
                 </p>
               )}
