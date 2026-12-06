@@ -2,14 +2,14 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ArrowDown, ArrowUp, Briefcase, Loader2, Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import {
-  BRANCHES,
+  CAREERS_BIZ,
   EMPLOYMENT,
   ROLE_STATUSES,
   ROLE_STATUS_LABEL,
   type RoleStatus,
   type Vacancy,
 } from "@/lib/careersOptions";
-import { call } from "./api";
+import { adminBiz, call } from "./api";
 
 /** Admin: job roles shown on the Careers page (Now hiring / Register interest / Closed). */
 
@@ -151,7 +151,7 @@ export default function Roles() {
               setDraft({
                 title: "",
                 employmentTypes: ["Part-time"],
-                location: BRANCHES[0],
+                location: CAREERS_BIZ[adminBiz() === "western" ? "western" : "londis"],
                 summary: "",
                 dutiesText: "",
                 status: "hiring",
@@ -362,7 +362,7 @@ function Editor({
             value={draft.location}
             onChange={(e) => setDraft({ ...draft, location: e.target.value })}
           >
-            {BRANCHES.map((b) => (
+            {[CAREERS_BIZ[adminBiz() === "western" ? "western" : "londis"]].map((b) => (
               <option key={b}>{b}</option>
             ))}
           </select>

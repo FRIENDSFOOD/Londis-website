@@ -20,7 +20,7 @@ import IcoBadge from "@/components/IcoBadge";
 import Turnstile, { type TurnstileHandle } from "@/components/Turnstile";
 import { usePageMeta } from "@/lib/usePageMeta";
 import { isEmail, isUkPhone } from "@/lib/submitForm";
-import { ANY_POSITION, BRANCHES, CV_MAX_MB, DAYS, EMPLOYMENT, type Vacancy } from "@/lib/careersOptions";
+import { ANY_POSITION, CAREERS_BIZ, CV_MAX_MB, DAYS, EMPLOYMENT, type Vacancy } from "@/lib/careersOptions";
 import { site, emailHref } from "@/config/site";
 
 type Mode = "application" | "interest";
@@ -47,7 +47,7 @@ const empty: Form = {
   name: "",
   email: "",
   phone: "",
-  location: BRANCHES[0],
+  location: CAREERS_BIZ.londis,
   employment: "",
   days: [],
   times: "",
@@ -442,7 +442,7 @@ export default function Careers() {
                     )}
                     <Field id="location" label="Preferred branch *" error={errors.location}>
                       <select id="location" className="input" value={form.location} onChange={set("location")}>
-                        {BRANCHES.map((b) => (
+                        {[CAREERS_BIZ.londis].map((b) => (
                           <option key={b}>{b}</option>
                         ))}
                       </select>

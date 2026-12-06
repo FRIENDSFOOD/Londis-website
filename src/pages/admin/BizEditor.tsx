@@ -1,14 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ArrowDown, ArrowUp, ExternalLink, Loader2, Plus, Save, Trash2 } from "lucide-react";
-import {
-  BUSINESSES,
-  PRODUCT_ICONS,
-  validateBizSettings,
-  type BizId,
-  type BizSettings,
-} from "@/config/businesses";
+import { BUSINESSES, PRODUCT_ICONS, validateBizSettings, type BizId, type BizSettings } from "@/config/businesses";
 import { call, fmtDate } from "./api";
+import { HygieneEditor, SeasonalEditor, ServicesEditor } from "./BizExtras";
+
+type Sync = { ok: boolean; at: string; error?: string } | null;
 
 /** Admin: Western Local / NRP Agro website details — phones, notice banner, opening hours, products. */
 
@@ -29,13 +26,15 @@ export default function BizEditor({ biz }: { biz: BizId }) {
   const [last, setLast] = useState<{ at: string | null; by: string | null }>({ at: null, by: null });
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [sync, setSync] = useState<Sync>(null);
 
   useEffect(() => {
     setS(null);
     setDirty(false);
-    call<{ data: BizSettings; updatedAt: string | null; updatedBy: string | null }>(`/biz?b=${biz}`)
+    call<{ data: BizSettings; updatedAt: string | null; updatedBy: string | null; google?: Sync }>(`/biz?b=${biz}`)
       .then((r) => {
         setS(r.data);
+        setSync(r.google ?? null);
         setLast({ at: r.updatedAt, by: r.updatedBy });
       })
       .catch((e: Error) => {
@@ -73,14 +72,22 @@ export default function BizEditor({ biz }: { biz: BizId }) {
     if (!checked.ok) return toast.error(checked.error);
     setSaving(true);
     try {
-      const r = await call<{ updatedAt: string; updatedBy: string; data: BizSettings }>(`/biz?b=${biz}`, {
-        method: "PUT",
-        body: JSON.stringify(checked.value),
-      });
+      const r = await call<{ updatedAt: string; updatedBy: string; data: BizSettings; google?: Sync }>(
+        `/biz?b=${biz}`,
+        {
+          method: "PUT",
+          body: JSON.stringify(checked.value),
+        },
+      );
       setS(r.data);
       setLast({ at: r.updatedAt, by: r.updatedBy });
       setDirty(false);
-      toast.success("Saved — the website shows it within a minute.");
+      setSync(r.google ?? null);
+      if (r.google && !r.google.ok) toast.warning(`Saved on the website, but Google wasn't updated: ${r.google.error}`);
+      else
+        toast.success(
+          r.google?.ok ? "Saved — website and Google updated." : "Saved — the website shows it within a minute.",
+        );
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -96,7 +103,9 @@ export default function BizEditor({ biz }: { biz: BizId }) {
         <div>
           <h1 className="text-3xl">Website</h1>
           <p className="mt-1 text-sm text-ink/70">
-            {last.at ? `Last saved ${fmtDate(last.at)} by ${last.by}` : "Showing the starting details — nothing saved yet."}
+            {last.at
+              ? `Last saved ${fmtDate(last.at)} by ${last.by}`
+              : "Showing the starting details — nothing saved yet."}
           </p>
         </div>
         <a href={site} target="_blank" rel="noopener noreferrer" className="btn-ghost px-4 py-2 text-sm">
@@ -259,9 +268,13 @@ export default function BizEditor({ biz }: { biz: BizId }) {
           ))}
         </ul>
         <p className="mt-3 text-xs text-ink/60">
-          This changes the website only. Holiday or Google hours are still changed on the Google profile.
+          Saving also updates the opening hours on the Google profile.
+          {sync &&
+            (sync.ok ? ` Last sent to Google ${fmtDate(sync.at)}.` : ` Last Google update failed: ${sync.error}`)}
         </p>
       </Card>
+
+      <SeasonalEditor list={s.seasonalHours} onChange={(next) => update((d) => void (d.seasonalHours = next))} />
 
       <Card title="Products" hint="The cards in “What we sell”. Keep names short; the note is optional.">
         <ul className="space-y-3">
@@ -365,6 +378,16 @@ export default function BizEditor({ biz }: { biz: BizId }) {
           </button>
         )}
       </Card>
+
+      <ServicesEditor list={s.services} onChange={(next) => update((d) => void (d.services = next))} />
+
+      {b.fsa && (
+        <HygieneEditor
+          show={s.showHygieneRating}
+          fsaId={s.fsaId}
+          onChange={(v) => update((d) => void Object.assign(d, v))}
+        />
+      )}
 
       <div className="fixed inset-x-0 bottom-[calc(var(--tabbar-h)+var(--safe-b))] z-30 border-t border-gray-200 bg-white lg:bottom-0 lg:left-64">
         <div className="container flex max-w-4xl items-center justify-between gap-4 py-2.5 lg:py-4">

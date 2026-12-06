@@ -1,6 +1,7 @@
 import { isBizId, mergeBiz, validateBizSettings, type BizId, type BizSettings } from "../../src/config/businesses";
 import { identify, requireBizAdmin } from "../lib/access";
 import { json, sameOrigin, type Env, type Handler } from "../lib/env";
+import { syncBizHoursToGoogle } from "./admin/google";
 
 /** Western Local / NRP Agro: their editable website details (hours, phones, notice, products). */
 
@@ -31,7 +32,8 @@ export const adminGet: Handler = async ({ request, env }) => {
   if (!id) return json({ error: "Unknown business" }, 404);
   const auth = await requireBizAdmin(request, env, id);
   if (!auth.ok) return json({ error: auth.error }, auth.status);
-  return json(await loadBiz(env, id));
+  const google = await env.SETTINGS.get(`google:sync:${id}`, "json");
+  return json({ ...(await loadBiz(env, id)), google });
 };
 
 /** Admin: save (checked strictly here, whatever the page sends). */
@@ -53,7 +55,10 @@ export const adminPut: Handler = async ({ request, env }) => {
   if (!result.ok) return json({ error: result.error }, 422);
   const stored: Stored = { data: result.value, updatedAt: new Date().toISOString(), updatedBy: auth.email };
   await env.SETTINGS.put(kvBiz(id), JSON.stringify(stored));
-  return json(stored);
+  await env.SETTINGS.delete(`fsa:rating:${id}`);
+  // Also update the business's Google profile hours (never blocks the save)
+  const google = await syncBizHoursToGoogle(env, id, result.value, auth.email).catch(() => null);
+  return json({ ...stored, google });
 };
 
 /** Admin: who is signed in and which businesses they manage. */

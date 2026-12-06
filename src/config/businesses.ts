@@ -8,6 +8,9 @@
  * ============================================================
  */
 
+import type { SeasonalHours, Service } from "./site";
+import { validateSettings } from "../lib/validateSettings";
+
 export type BizId = "western" | "nrp";
 export const BIZ_IDS: BizId[] = ["western", "nrp"];
 export const isBizId = (v: unknown): v is BizId => v === "western" || v === "nrp";
@@ -27,6 +30,13 @@ export type BizSettings = {
   noticeSi: string;
   hours: BizDay[];
   products: BizProduct[];
+  /** Holiday hours (same as Londis): replace the normal hours on those dates */
+  seasonalHours: SeasonalHours[];
+  /** In-store services (same as Londis) */
+  services: Service[];
+  /** Food Standards Agency badge (UK only) */
+  showHygieneRating: boolean;
+  fsaId: string;
 };
 
 /** Text in English plus optional Tamil / Sinhala. */
@@ -56,6 +66,10 @@ export type BizInfo = {
   schemaType: string;
   theme: { primary: string; dark: string; light: string; accent: string };
   extras?: { label: string; url: string }[];
+  /** Has a careers section on the website + Candidates / Job roles in the admin */
+  careers: boolean;
+  /** UK food hygiene ratings apply */
+  fsa: boolean;
   /** Hero illustration */
   heroArt: "fields" | "shop";
   /** Pre-filled WhatsApp message */
@@ -89,7 +103,7 @@ export const BUSINESSES: Record<BizId, BizInfo> = {
     timeZone: "Europe/London",
     hosts: ["western.friendsfood.co.uk"],
     publicUrl: "https://western.friendsfood.co.uk",
-    address: { lines: ["12–14 Western Road", "Leicester"], postcode: "LE3 0GA", country: "United Kingdom", countryCode: "GB" },
+    address: { lines: ["12 Western Road", "Leicester"], postcode: "LE3 0GA", country: "United Kingdom", countryCode: "GB" },
     mapQuery: "Western Local, 12 Western Road, Leicester LE3 0GA",
     mapsUrl: "https://www.google.com/maps?cid=10659573297289592391",
     googleTitle: "Western Local",
@@ -100,13 +114,15 @@ export const BUSINESSES: Record<BizId, BizInfo> = {
     schemaType: "ConvenienceStore",
     theme: { primary: "#C8102E", dark: "#5C0A14", light: "#FDF0F1", accent: "#FFC72C" },
     extras: [{ label: "Food hygiene rating", url: "https://ratings.food.gov.uk/business/1708056" }],
+    careers: true,
+    fsa: true,
     heroArt: "shop",
     waText: { en: "Hi Western Local, " },
     featuresTitle: { en: "Why shop with us" },
     features: [
       { icon: "clock", title: { en: "Open 7 days" }, text: { en: "Early till late — 7am to 11pm, 8am on Sundays." } },
       { icon: "apple", title: { en: "Fresh every week" }, text: { en: "Fruit, veg and essentials for tonight's dinner or the weekly shop." } },
-      { icon: "package", title: { en: "Parcels made easy" }, text: { en: "Amazon Counter and Royal Mail / Collect+ point." } },
+      { icon: "package", title: { en: "Parcels made easy" }, text: { en: "Amazon Counter, Royal Mail / Collect+ and Relay." } },
       { icon: "heart", title: { en: "Friendly local team" }, text: { en: "Can't find something? Just ask at the counter." } },
     ],
     defaults: {
@@ -125,8 +141,17 @@ export const BUSINESSES: Record<BizId, BizInfo> = {
         { icon: "spray", name: "Cleaning & household", note: "Cleaning products, kitchen and bathroom utensils." },
         { icon: "pen", name: "Stationery", note: "Pens, paper, cards and school bits." },
         { icon: "pill", name: "Health & medicines", note: "Everyday medical supplies — please ask at the counter." },
-        { icon: "package", name: "Parcels", note: "Amazon Counter and Royal Mail / Collect+ drop-off and collection." },
+        { icon: "package", name: "Parcels", note: "Amazon Counter, Royal Mail / Collect+ and Relay — drop-off and collection." },
       ],
+      seasonalHours: [],
+      services: [
+        { id: "amazon", name: "Amazon Counter", description: "Collect your Amazon parcels here — and return them too.", icon: "package", enabled: true },
+        { id: "royal-mail", name: "Royal Mail / Collect+", description: "Drop off and collect parcels while you shop.", icon: "package", enabled: true },
+        { id: "relay", name: "Relay", description: "Relay parcel drop-off and collection — handy for Vinted and online sellers.", icon: "truck", enabled: true },
+        { id: "health", name: "Health essentials", description: "Everyday medicines and medical supplies — please ask at the counter.", icon: "pill", enabled: true },
+      ],
+      showHygieneRating: true,
+      fsaId: "1708056",
     },
   },
   nrp: {
@@ -160,6 +185,8 @@ export const BUSINESSES: Record<BizId, BizInfo> = {
     socials: [],
     schemaType: "Store",
     theme: { primary: "#15803D", dark: "#0E2A19", light: "#F1F8EC", accent: "#E8B10D" },
+    careers: false,
+    fsa: false,
     heroArt: "fields",
     waText: {
       en: "Hello NRP Agro Chemicals, I'd like to ask about ",
@@ -264,6 +291,10 @@ export const BUSINESSES: Record<BizId, BizInfo> = {
         { icon: "tools", name: "Farm tools", nameTa: "விவசாய கருவிகள்", nameSi: "ගොවි උපකරණ", note: "" },
         { icon: "flower", name: "Garden supplies", nameTa: "தோட்டப் பொருட்கள்", nameSi: "ගෙවතු භාණ්ඩ", note: "" },
       ],
+      seasonalHours: [],
+      services: [],
+      showHygieneRating: false,
+      fsaId: "",
     },
   },
 };
@@ -336,9 +367,23 @@ export function validateBizSettings(
     });
   }
 
+  // Holiday hours, services and the hygiene badge: the same checks as Londis
+  const extra = validateSettings({
+    hours: DAYS.map((day) => ({ day, closed: true })),
+    seasonalHours: Array.isArray(b.seasonalHours) ? b.seasonalHours : [],
+    services: Array.isArray(b.services) ? b.services : [],
+    showHygieneRating: b.showHygieneRating === undefined ? true : b.showHygieneRating,
+    fsaId: b.fsaId ?? "",
+  });
+  if (!extra.ok) return extra;
+
   return {
     ok: true,
     value: {
+      seasonalHours: extra.value.seasonalHours,
+      services: extra.value.services,
+      showHygieneRating: extra.value.showHygieneRating,
+      fsaId: extra.value.fsaId,
       phone,
       whatsapp,
       email,
@@ -360,6 +405,10 @@ export function mergeBiz(id: BizId, saved: Partial<BizSettings> | null | undefin
     ...saved,
     hours: Array.isArray(saved.hours) && saved.hours.length === 7 ? saved.hours : d.hours,
     products: Array.isArray(saved.products) ? saved.products : d.products,
+    seasonalHours: Array.isArray(saved.seasonalHours) ? saved.seasonalHours : d.seasonalHours,
+    services: Array.isArray(saved.services) ? saved.services : d.services,
+    showHygieneRating: typeof saved.showHygieneRating === "boolean" ? saved.showHygieneRating : d.showHygieneRating,
+    fsaId: typeof saved.fsaId === "string" ? saved.fsaId : d.fsaId,
   };
 }
 
@@ -369,33 +418,68 @@ function nowIn(timeZone: string, now: Date) {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone,
     weekday: "long",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
   }).formatToParts(now);
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
-  return { day: get("weekday"), time: `${get("hour")}:${get("minute")}` };
+  return { day: get("weekday"), date: `${get("year")}-${get("month")}-${get("day")}`, time: `${get("hour")}:${get("minute")}` };
+}
+
+const addDaysIso = (iso: string, n: number) => {
+  const d = new Date(`${iso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+
+/** Holiday entry covering this date, if any. */
+export function seasonalOn(list: SeasonalHours[], dateIso: string) {
+  return list.find((x) => (x.date ? x.date === dateIso : !!x.from && !!x.to && x.from <= dateIso && dateIso <= x.to));
+}
+
+/** Opening times on a date: holiday hours win over the normal weekly hours. */
+function periodsOn(hours: BizDay[], seasonal: SeasonalHours[], dateIso: string, weekdayIdx: number): Period[] {
+  const s = seasonalOn(seasonal, dateIso);
+  if (s) return s.closed || !s.open || !s.close ? [] : [{ open: s.open, close: s.close }];
+  const d = hours[weekdayIdx];
+  return !d || d.closed ? [] : d.periods;
 }
 
 export function bizOpenStatus(
   hours: BizDay[],
   timeZone: string,
   now = new Date(),
-): { open: boolean; until?: string; next?: { day: string; time: string } } {
-  const { day, time } = nowIn(timeZone, now);
+  seasonal: SeasonalHours[] = [],
+): { open: boolean; until?: string; next?: { day: string; time: string }; holiday?: string } {
+  const { day, date, time } = nowIn(timeZone, now);
   const idx = DAYS.indexOf(day);
-  const today = hours[idx];
-  if (today && !today.closed)
-    for (const p of today.periods) {
-      const close = p.close === "00:00" ? "24:00" : p.close;
-      if (time >= p.open && time < close) return { open: true, until: p.close };
-      if (time < p.open) return { open: false, next: { day: "today", time: p.open } };
-    }
-  for (let k = 1; k <= 7; k++) {
-    const d = hours[(idx + k) % 7];
-    if (d && !d.closed && d.periods.length) return { open: false, next: { day: k === 1 ? "tomorrow" : d.day, time: d.periods[0].open } };
+  const holiday = seasonalOn(seasonal, date)?.name;
+  for (const p of periodsOn(hours, seasonal, date, idx)) {
+    const close = p.close === "00:00" ? "24:00" : p.close;
+    if (time >= p.open && time < close) return { open: true, until: p.close, holiday };
+    if (time < p.open) return { open: false, next: { day: "today", time: p.open }, holiday };
   }
-  return { open: false };
+  for (let k = 1; k <= 7; k++) {
+    const ps = periodsOn(hours, seasonal, addDaysIso(date, k), (idx + k) % 7);
+    if (ps.length) return { open: false, next: { day: k === 1 ? "tomorrow" : DAYS[(idx + k) % 7], time: ps[0].open }, holiday };
+  }
+  return { open: false, holiday };
+}
+
+/** Holiday hours to show: from 30 days before (or the entry's own notice) until the day has passed. */
+export function upcomingHolidays(list: SeasonalHours[], timeZone: string, now = new Date()) {
+  const today = nowIn(timeZone, now).date;
+  return list
+    .filter((x) => {
+      const start = x.date ?? x.from;
+      const end = x.date ?? x.to ?? x.from;
+      if (!start || !end || end < today) return false;
+      return addDaysIso(today, x.showFromDaysBefore ?? 30) >= start;
+    })
+    .sort((a, c) => (a.date ?? a.from ?? "").localeCompare(c.date ?? c.from ?? ""));
 }
 
 export const telHref = (n: string, countryCode: string) => {

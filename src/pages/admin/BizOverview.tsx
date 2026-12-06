@@ -1,5 +1,18 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowRight, BarChart3, Clock, ExternalLink, Eye, Megaphone, MessageSquareReply, Star } from "lucide-react";
+import {
+  ArrowRight,
+  BarChart3,
+  Briefcase,
+  Clock,
+  ExternalLink,
+  Eye,
+  Inbox,
+  Megaphone,
+  MessageSquareReply,
+  Star,
+  UserPlus,
+} from "lucide-react";
+import type { Counts } from "./api";
 import { BUSINESSES, bizOpenStatus, type BizId, type BizSettings } from "@/config/businesses";
 import { call } from "./api";
 import { useVisitStats } from "./Visitors";
@@ -11,6 +24,8 @@ export default function BizOverview({ biz, email, go }: { biz: BizId; email: str
   const [s, setS] = useState<BizSettings | null>(null);
   const [reviews, setReviews] = useState<{ rating: number | null; count: number; open: number } | null>(null);
   const { data: visits } = useVisitStats(30, `?b=${biz}`);
+  const [counts, setCounts] = useState<Counts | null>(null);
+  const [hiring, setHiring] = useState<string[] | null>(null);
 
   useEffect(() => {
     setS(null);
@@ -21,13 +36,23 @@ export default function BizOverview({ biz, email, go }: { biz: BizId; email: str
     call<{ rating: number | null; count: number; reviews: { reply: unknown }[] }>(`/google/reviews?b=${biz}`)
       .then((r) => setReviews({ rating: r.rating, count: r.count, open: r.reviews.filter((x) => !x.reply).length }))
       .catch(() => undefined);
-  }, [biz, b.defaults]);
+    setCounts(null);
+    setHiring(null);
+    if (b.careers) {
+      call<{ counts: Counts }>(`/candidates?b=${biz}`)
+        .then((r) => setCounts(r.counts))
+        .catch(() => undefined);
+      call<{ vacancies: { title: string; status: string }[] }>(`/vacancies?b=${biz}`)
+        .then((r) => setHiring(r.vacancies.filter((v) => v.status === "hiring").map((v) => v.title)))
+        .catch(() => setHiring([]));
+    }
+  }, [biz, b.defaults, b.careers]);
 
   const hour = Number(
     new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: b.timeZone }).format(new Date()),
   );
   const hello = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-  const st = s ? bizOpenStatus(s.hours, b.timeZone) : null;
+  const st = s ? bizOpenStatus(s.hours, b.timeZone, new Date(), s.seasonalHours) : null;
   const statusText = !st
     ? "…"
     : st.open
@@ -124,6 +149,42 @@ export default function BizOverview({ biz, email, go }: { biz: BizId; email: str
         )}
         {tile("Page views, last 30 days", visits?.period.views, <Eye className="h-5 w-5" />, () => go("visitors"))}
       </div>
+
+      {b.careers && (
+        <>
+          <section className="card p-6">
+            <p className="text-xs font-semibold uppercase tracking-widest text-ink/60">Careers</p>
+            <p className="mt-1 text-2xl font-bold">
+              {hiring === null
+                ? "…"
+                : hiring.length
+                  ? `${hiring.length} role${hiring.length > 1 ? "s" : ""} now hiring`
+                  : "No current vacancies"}
+            </p>
+            <p className="mt-2 text-sm text-ink/70">
+              {hiring?.length ? hiring.join(", ") : "Visitors can still register their interest on the website."}
+            </p>
+            <button
+              type="button"
+              onClick={() => go("roles")}
+              className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-brand"
+            >
+              Manage job roles <ArrowRight className="h-4 w-4" />
+            </button>
+          </section>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {tile("New to review", counts?.new, <Inbox className="h-5 w-5" />, () => go("candidates"))}
+            {tile("Applications", counts?.applications, <Briefcase className="h-5 w-5" />, () => go("candidates"))}
+            {tile("Registered interest", counts?.interest, <UserPlus className="h-5 w-5" />, () => go("candidates"))}
+            {tile(
+              "Shortlisted / interviews",
+              counts ? `${counts.shortlisted} / ${counts.interviews}` : undefined,
+              <Star className="h-5 w-5" />,
+              () => go("candidates"),
+            )}
+          </div>
+        </>
+      )}
 
       <section className="card flex flex-wrap items-center justify-between gap-4 p-6">
         <div>

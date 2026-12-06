@@ -1,5 +1,10 @@
 /** Careers form options, shared by the website and the Worker (keep in one place). */
-export const BRANCHES = ["Bath Lane, Leicester"] as const;
+export const BRANCHES = ["Bath Lane, Leicester", "Western Road, Leicester"] as const;
+/** Businesses with careers, and the branch each one hires for. */
+export const CAREERS_BIZ = { londis: "Bath Lane, Leicester", western: "Western Road, Leicester" } as const;
+export type CareersBiz = keyof typeof CAREERS_BIZ;
+export const isCareersBiz = (v: unknown): v is CareersBiz => v === "londis" || v === "western";
+export const CAREERS_NAME: Record<CareersBiz, string> = { londis: "Londis - Bath Lane", western: "Western Local" };
 export const EMPLOYMENT = ["Full-time", "Part-time", "Temporary", "Flexible hours"] as const;
 /** Choice on the register-interest form when no specific role fits. */
 export const ANY_POSITION = "Any suitable position";

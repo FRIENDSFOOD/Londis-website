@@ -124,9 +124,10 @@ export default {
     const other = bizForHost(url.hostname);
     if (other) {
       if (pathname === "/api/hit") return visits.bizHit(request, env, other);
-      if (pathname.startsWith("/api/") && pathname !== "/api/biz-settings")
-        return json({ error: "Not found" }, 404, apiHeaders);
-      if (pathname !== "/api/biz-settings") return serveBizSite(request, env, other);
+      if (pathname === "/api/hygiene-rating") return hygiene.bizHygiene(env, other);
+      const shared = ["/api/biz-settings", "/api/careers/vacancies", "/api/careers/apply"];
+      if (pathname.startsWith("/api/") && !shared.includes(pathname)) return json({ error: "Not found" }, 404, apiHeaders);
+      if (!shared.includes(pathname)) return serveBizSite(request, env, other);
     }
 
     if (pathname.startsWith("/api/")) {
@@ -172,7 +173,7 @@ export default {
       const out = new HTMLRewriter()
         .on('link[rel="manifest"]', { element: (e) => void e.setAttribute("href", "/admin-app/manifest.webmanifest") })
         .on('link[rel="apple-touch-icon"]', { element: (e) => void e.setAttribute("href", "/admin-app/apple-touch-icon.png?v=2") })
-        .on('meta[name="theme-color"]', { element: (e) => void e.setAttribute("content", "#0F3B22") })
+        .on('meta[name="theme-color"]', { element: (e) => void e.setAttribute("content", "#0B0D0C") })
         .on("title", { element: (e) => void e.setInnerContent("Londis Admin") })
         .on("head", {
           element: (e) =>

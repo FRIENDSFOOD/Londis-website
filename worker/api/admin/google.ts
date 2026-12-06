@@ -560,3 +560,37 @@ export const postImageUpload = gadmin(async ({ request, env }) => {
   await env.SETTINGS.put(kvPostImage(id), buf, { expirationTtl: 30 * 86400, metadata: { type } });
   return json({ url: `${new URL(request.url).origin}/api/post-image?id=${id}` });
 });
+
+/** Western Local / NRP: send the saved weekly + holiday hours to that business's Google profile. */
+export async function syncBizHoursToGoogle(
+  env: Env,
+  biz: BizId,
+  s: { hours: { day: string; closed?: boolean; periods: { open: string; close: string }[] }[]; seasonalHours: SeasonalHours[] },
+  by: string,
+): Promise<SyncResult | null> {
+  if (!configured(env)) return null;
+  const conn = await env.SETTINGS.get<Connection>(KV_GOOGLE, "json");
+  if (!conn) return null;
+  let result: SyncResult;
+  try {
+    const token = await accessToken(env, conn);
+    const loc = await bizLocation(env, token, biz);
+    // One entry per opening period (e.g. NRP's lunch break gives two a day)
+    const flat: DayHours[] = s.hours.flatMap((d) =>
+      d.closed ? [] : d.periods.map((p) => ({ day: d.day, open: p.open, close: p.close })),
+    );
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: BUSINESSES[biz].timeZone }).format(new Date());
+    const res = await fetch(`${INFO}/${loc.name}?updateMask=regularHours,specialHours`, {
+      method: "PATCH",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify({ regularHours: toRegularHours(flat), specialHours: toSpecialHours(s.seasonalHours, today) }),
+    });
+    result = res.ok
+      ? { ok: true, at: new Date().toISOString(), by }
+      : { ok: false, at: new Date().toISOString(), by, error: await googleError(res) };
+  } catch (e) {
+    result = { ok: false, at: new Date().toISOString(), by, error: (e as Error).message };
+  }
+  await env.SETTINGS.put(`google:sync:${biz}`, JSON.stringify(result));
+  return result;
+}

@@ -44,6 +44,24 @@ describe("businesses", () => {
     expect(bizOpenStatus(h, "Asia/Colombo", new Date("2026-12-06T06:30:00Z")).next).toEqual({ day: "tomorrow", time: "08:00" });
   });
 
+  it("uses holiday hours on the day", () => {
+    const h = BUSINESSES.western.defaults.hours;
+    // Christmas Day 2026 is a Friday; 12:00 London
+    const xmas = new Date("2026-12-25T12:00:00Z");
+    expect(bizOpenStatus(h, "Europe/London", xmas).open).toBe(true);
+    const st = bizOpenStatus(h, "Europe/London", xmas, [{ name: "Christmas Day", date: "2026-12-25", closed: true }]);
+    expect(st).toMatchObject({ open: false, holiday: "Christmas Day", next: { day: "tomorrow", time: "07:00" } });
+    const short = bizOpenStatus(h, "Europe/London", xmas, [{ name: "Christmas Day", date: "2026-12-25", open: "10:00", close: "14:00" }]);
+    expect(short).toMatchObject({ open: true, until: "14:00" });
+  });
+
+  it("keeps Western Local's services, Relay included", () => {
+    const ok = validateBizSettings(BUSINESSES.western.defaults);
+    expect(ok.ok && ok.value.services.map((x) => x.name)).toContain("Relay");
+    expect(ok.ok && ok.value.fsaId).toBe("1708056");
+    expect(BUSINESSES.western.address.lines[0]).toBe("12 Western Road");
+  });
+
   it("checks saved settings", () => {
     const ok = validateBizSettings(BUSINESSES.western.defaults);
     expect(ok.ok).toBe(true);

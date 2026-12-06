@@ -175,6 +175,9 @@ describe("Business-only admins (SCOPED_ADMINS)", () => {
     expect((await get("/api/admin/visits")).status).toBe(403);
     expect((await get("/api/admin/google/insights?b=western")).status).toBe(403);
     expect((await get("/api/admin/google/reviews?b=western")).status).toBe(403);
+    expect((await get("/api/admin/candidates?b=western")).status).toBe(403);
+    expect((await get("/api/admin/vacancies?b=western")).status).toBe(403);
+    expect((await get("/api/admin/vacancies?b=nrp")).status).toBe(404);
     const me = await (await get("/api/admin/me")).json();
     expect(me).toMatchObject({ email: NRP, all: false, businesses: ["nrp"] });
   });

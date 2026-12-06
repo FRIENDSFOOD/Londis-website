@@ -19,7 +19,7 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const LOGO = /^[a-z0-9][a-z0-9-]{0,60}\.(png|svg|webp|jpg)$/;
 const ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
-export const ALLOWED_ICONS = ["package", "banknote", "receipt", "smartphone", "ticket", "coffee", "gift", "store"];
+export const ALLOWED_ICONS = ["package", "banknote", "receipt", "smartphone", "ticket", "coffee", "gift", "store", "pill", "truck"];
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const str = (v: unknown, max: number) =>

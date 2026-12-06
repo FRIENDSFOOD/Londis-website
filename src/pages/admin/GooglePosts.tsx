@@ -184,7 +184,9 @@ function Composer({ onPosted, profile }: { onPosted: () => void; profile: Google
       {dated && (
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           <label className="sm:col-span-3">
-            <span className="text-xs font-semibold text-ink/70">{kind === "OFFER" ? "Offer title" : "Event title"}</span>
+            <span className="text-xs font-semibold text-ink/70">
+              {kind === "OFFER" ? "Offer title" : "Event title"}
+            </span>
             <input className="input mt-1" value={title} maxLength={58} onChange={(e) => setTitle(e.target.value)} />
           </label>
           <label>
@@ -193,7 +195,13 @@ function Composer({ onPosted, profile }: { onPosted: () => void; profile: Google
           </label>
           <label>
             <span className="text-xs font-semibold text-ink/70">Ends</span>
-            <input type="date" className="input mt-1" value={end} min={start} onChange={(e) => setEnd(e.target.value)} />
+            <input
+              type="date"
+              className="input mt-1"
+              value={end}
+              min={start}
+              onChange={(e) => setEnd(e.target.value)}
+            />
           </label>
         </div>
       )}
@@ -326,7 +334,12 @@ function PostCard({ p, onDeleted, q }: { p: Post; onDeleted: () => void; q: stri
   return (
     <li className="card flex gap-4 p-4">
       {p.image && (
-        <img src={p.image} alt="" className="hidden h-24 w-32 shrink-0 rounded-xl object-cover sm:block" loading="lazy" />
+        <img
+          src={p.image}
+          alt=""
+          className="hidden h-24 w-32 shrink-0 rounded-xl object-cover sm:block"
+          loading="lazy"
+        />
       )}
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -343,7 +356,12 @@ function PostCard({ p, onDeleted, q }: { p: Post; onDeleted: () => void; q: stri
         <p className="mt-1 line-clamp-4 whitespace-pre-line text-sm text-ink/80">{p.summary}</p>
         <div className="mt-2 flex flex-wrap gap-4 text-xs font-semibold">
           {p.link && (
-            <a href={p.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-brand underline">
+            <a
+              href={p.link}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-brand underline"
+            >
               View on Google <ExternalLink className="h-3 w-3" />
             </a>
           )}
@@ -395,7 +413,12 @@ export default function GooglePosts({ profile = LONDIS }: { profile?: GoogleProf
         ) : (
           <ul className="mt-3 space-y-3">
             {posts.map((p) => (
-              <PostCard key={p.name} p={p} q={profile.q} onDeleted={() => setPosts((all) => all?.filter((x) => x.name !== p.name) ?? null)} />
+              <PostCard
+                key={p.name}
+                p={p}
+                q={profile.q}
+                onDeleted={() => setPosts((all) => all?.filter((x) => x.name !== p.name) ?? null)}
+              />
             ))}
           </ul>
         )}

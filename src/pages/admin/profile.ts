@@ -69,7 +69,7 @@ export const PROFILES: Record<BizId, GoogleProfile> = {
         kind: "OFFER",
         title: "This week's deals",
         summary:
-          "Great deals at Western Local this week! Pop in for [deal 1], [deal 2] and [deal 3]. While stocks last. 12–14 Western Road, Leicester LE3 0GA.",
+          "Great deals at Western Local this week! Pop in for [deal 1], [deal 2] and [deal 3]. While stocks last. 12 Western Road, Leicester LE3 0GA.",
       },
       {
         label: "New in store",
@@ -80,7 +80,7 @@ export const PROFILES: Record<BizId, GoogleProfile> = {
         label: "Parcels",
         kind: "STANDARD",
         summary:
-          "Sending or collecting a parcel? Western Local is an Amazon Counter and a Royal Mail / Collect+ point — open 7 days till 11pm, 12–14 Western Road.",
+          "Sending or collecting a parcel? Western Local is an Amazon Counter, a Royal Mail / Collect+ point and a Relay drop-off — open 7 days till 11pm, 12 Western Road.",
       },
       {
         label: "Fresh fruit & veg",

@@ -1,4 +1,5 @@
-import { requireAdmin } from "../../lib/access";
+import { requireAdmin, requireBizAdmin } from "../../lib/access";
+import { CAREERS_BIZ, type CareersBiz } from "../../../src/lib/careersOptions";
 import { safeFileName, validateCandidateUpdate, validateVacancy } from "../../lib/careers";
 import { json, sameOrigin, type Env, type Handler } from "../../lib/env";
 import { toVacancy } from "../careers";
@@ -9,14 +10,24 @@ const LIST_COLUMNS =
 /** Runs the admin check (and same-origin check for changes) before a handler. */
 const admin =
   (
-    fn: (ctx: { request: Request; env: Env; params: Record<string, string>; email: string }) => Promise<Response>,
+    fn: (ctx: {
+      request: Request;
+      env: Env;
+      params: Record<string, string>;
+      email: string;
+      biz: CareersBiz;
+    }) => Promise<Response>,
   ): Handler =>
   async ({ request, env, params }) => {
-    const auth = await requireAdmin(request, env);
+    // ?b=western → Western Local's careers; otherwise Londis (full admins only)
+    const b = new URL(request.url).searchParams.get("b");
+    if (b && b !== "western") return json({ error: "Unknown business" }, 404);
+    const biz: CareersBiz = b === "western" ? "western" : "londis";
+    const auth = biz === "londis" ? await requireAdmin(request, env) : await requireBizAdmin(request, env, biz);
     if (!auth.ok) return json({ error: auth.error }, auth.status);
     if (request.method !== "GET" && !sameOrigin(request)) return json({ error: "Forbidden" }, 403);
     if (!env.DB || !env.CVS) return json({ error: "Careers storage is not set up" }, 503);
-    return fn({ request, env, params: params || {}, email: auth.email });
+    return fn({ request, env, params: params || {}, email: auth.email, biz });
   };
 
 const readJson = async (request: Request): Promise<unknown> => {
@@ -36,10 +47,10 @@ const idParam = (p: Record<string, string>) => {
 };
 
 /** Dashboard list with counts and filters (?kind=&status=&q=&day=). */
-export const listCandidates = admin(async ({ request, env }) => {
+export const listCandidates = admin(async ({ request, env, biz }) => {
   const u = new URL(request.url);
-  const where: string[] = [];
-  const args: unknown[] = [];
+  const where: string[] = ["biz=?"];
+  const args: unknown[] = [biz];
   const kind = u.searchParams.get("kind");
   if (kind === "application" || kind === "interest") where.push("kind=?") && args.push(kind);
   const status = u.searchParams.get("status");
@@ -51,7 +62,7 @@ export const listCandidates = admin(async ({ request, env }) => {
     where.push("(name LIKE ? OR email LIKE ? OR phone LIKE ? OR position LIKE ? OR ref LIKE ? OR experience LIKE ?)");
     args.push(...Array(6).fill(`%${q}%`));
   }
-  const sql = `SELECT ${LIST_COLUMNS} FROM candidates ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY created_at DESC LIMIT 500`;
+  const sql = `SELECT ${LIST_COLUMNS} FROM candidates WHERE ${where.join(" AND ")} ORDER BY created_at DESC LIMIT 500`;
   const [list, counts] = await env.DB!.batch([
     env.DB!.prepare(sql).bind(...args),
     env.DB!.prepare(
@@ -61,8 +72,8 @@ export const listCandidates = admin(async ({ request, env }) => {
         SUM(status='shortlisted') AS shortlisted,
         SUM(status='interview') AS interviews,
         SUM(status='new') AS new
-       FROM candidates`,
-    ),
+       FROM candidates WHERE biz=?`,
+    ).bind(biz),
   ]);
   const c = (counts.results[0] || {}) as Record<string, number | null>;
   return json({
@@ -77,19 +88,19 @@ export const listCandidates = admin(async ({ request, env }) => {
   });
 });
 
-export const getCandidate = admin(async ({ env, params }) => {
+export const getCandidate = admin(async ({ env, params, biz }) => {
   const id = idParam(params);
   if (!id) return json({ error: "Not found" }, 404);
   const row = await env
-    .DB!.prepare("SELECT *, cv_key IS NOT NULL AS has_cv FROM candidates WHERE id=?")
-    .bind(id)
+    .DB!.prepare("SELECT *, cv_key IS NOT NULL AS has_cv FROM candidates WHERE id=? AND biz=?")
+    .bind(id, biz)
     .first();
   if (!row) return json({ error: "Not found" }, 404);
   delete (row as Record<string, unknown>).cv_key;
   return json(row);
 });
 
-export const updateCandidate = admin(async ({ request, env, params }) => {
+export const updateCandidate = admin(async ({ request, env, params, biz }) => {
   const id = idParam(params);
   if (!id) return json({ error: "Not found" }, 404);
   const r = validateCandidateUpdate(await readJson(request));
@@ -103,34 +114,34 @@ export const updateCandidate = admin(async ({ request, env, params }) => {
   sets.push("updated_at=?");
   args.push(new Date().toISOString());
   const res = await env
-    .DB!.prepare(`UPDATE candidates SET ${sets.join(",")} WHERE id=?`)
-    .bind(...args, id)
+    .DB!.prepare(`UPDATE candidates SET ${sets.join(",")} WHERE id=? AND biz=?`)
+    .bind(...args, id, biz)
     .run();
   if (!res.meta.changes) return json({ error: "Not found" }, 404);
   return json({ ok: true });
 });
 
 /** Permanently deletes a candidate and their CV (e.g. a deletion request). */
-export const deleteCandidate = admin(async ({ env, params }) => {
+export const deleteCandidate = admin(async ({ env, params, biz }) => {
   const id = idParam(params);
   if (!id) return json({ error: "Not found" }, 404);
   const row = await env
-    .DB!.prepare("SELECT cv_key FROM candidates WHERE id=?")
-    .bind(id)
+    .DB!.prepare("SELECT cv_key FROM candidates WHERE id=? AND biz=?")
+    .bind(id, biz)
     .first<{ cv_key: string | null }>();
   if (!row) return json({ error: "Not found" }, 404);
   if (row.cv_key) await env.CVS!.delete(row.cv_key);
-  await env.DB!.prepare("DELETE FROM candidates WHERE id=?").bind(id).run();
+  await env.DB!.prepare("DELETE FROM candidates WHERE id=? AND biz=?").bind(id, biz).run();
   return json({ ok: true });
 });
 
 /** Streams a CV to a signed-in admin. Always downloaded, never displayed inline. */
-export const downloadCv = admin(async ({ env, params }) => {
+export const downloadCv = admin(async ({ env, params, biz }) => {
   const id = idParam(params);
   if (!id) return json({ error: "Not found" }, 404);
   const row = await env
-    .DB!.prepare("SELECT cv_key, cv_name, ref FROM candidates WHERE id=?")
-    .bind(id)
+    .DB!.prepare("SELECT cv_key, cv_name, ref FROM candidates WHERE id=? AND biz=?")
+    .bind(id, biz)
     .first<{ cv_key: string | null; cv_name: string | null; ref: string }>();
   if (!row?.cv_key) return json({ error: "No CV" }, 404);
   const obj = await env.CVS!.get(row.cv_key);
@@ -146,9 +157,10 @@ export const downloadCv = admin(async ({ env, params }) => {
 });
 
 /** All vacancies (open and closed). */
-export const adminVacancies = admin(async ({ env }) => {
+export const adminVacancies = admin(async ({ env, biz }) => {
   const { results } = await env
-    .DB!.prepare("SELECT id,title,employment,location,summary,duties,status,sort FROM vacancies ORDER BY sort, id")
+    .DB!.prepare("SELECT id,title,employment,location,summary,duties,status,sort FROM vacancies WHERE biz=? ORDER BY sort, id")
+    .bind(biz)
     .all<{
       id: number;
       title: string;
@@ -161,21 +173,21 @@ export const adminVacancies = admin(async ({ env }) => {
   return json({ vacancies: results.map(toVacancy) });
 });
 
-export const createVacancy = admin(async ({ request, env }) => {
+export const createVacancy = admin(async ({ request, env, biz }) => {
   const r = validateVacancy(await readJson(request));
   if (!r.ok) return json({ error: r.error }, 422);
   const v = r.value;
   const now = new Date().toISOString();
   const row = await env
     .DB!.prepare(
-      "INSERT INTO vacancies (title,employment,location,summary,duties,status,sort,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?) RETURNING id",
+      "INSERT INTO vacancies (biz,title,employment,location,summary,duties,status,sort,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?) RETURNING id",
     )
-    .bind(v.title, v.employment, v.location, v.summary, JSON.stringify(v.duties), v.status, v.sort, now, now)
+    .bind(biz, v.title, v.employment, CAREERS_BIZ[biz], v.summary, JSON.stringify(v.duties), v.status, v.sort, now, now)
     .first<{ id: number }>();
   return json({ ok: true, id: row!.id });
 });
 
-export const updateVacancy = admin(async ({ request, env, params }) => {
+export const updateVacancy = admin(async ({ request, env, params, biz }) => {
   const id = idParam(params);
   if (!id) return json({ error: "Not found" }, 404);
   const r = validateVacancy(await readJson(request));
@@ -183,28 +195,29 @@ export const updateVacancy = admin(async ({ request, env, params }) => {
   const v = r.value;
   const res = await env
     .DB!.prepare(
-      "UPDATE vacancies SET title=?,employment=?,location=?,summary=?,duties=?,status=?,sort=?,updated_at=? WHERE id=?",
+      "UPDATE vacancies SET title=?,employment=?,location=?,summary=?,duties=?,status=?,sort=?,updated_at=? WHERE id=? AND biz=?",
     )
     .bind(
       v.title,
       v.employment,
-      v.location,
+      CAREERS_BIZ[biz],
       v.summary,
       JSON.stringify(v.duties),
       v.status,
       v.sort,
       new Date().toISOString(),
       id,
+      biz,
     )
     .run();
   if (!res.meta.changes) return json({ error: "Not found" }, 404);
   return json({ ok: true });
 });
 
-export const deleteVacancy = admin(async ({ env, params }) => {
+export const deleteVacancy = admin(async ({ env, params, biz }) => {
   const id = idParam(params);
   if (!id) return json({ error: "Not found" }, 404);
-  await env.DB!.prepare("DELETE FROM vacancies WHERE id=?").bind(id).run();
+  await env.DB!.prepare("DELETE FROM vacancies WHERE id=? AND biz=?").bind(id, biz).run();
   return json({ ok: true });
 });
 

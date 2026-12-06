@@ -1,4 +1,5 @@
 import { ReactNode, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, useSearchParams } from "react-router-dom";
 import Candidates from "./admin/Candidates";
 import Roles from "./admin/Roles";
@@ -12,6 +13,7 @@ import BranchPicker from "./admin/BranchPicker";
 import BizOverview from "./admin/BizOverview";
 import BizEditor from "./admin/BizEditor";
 import { PROFILES } from "./admin/profile";
+import { setAdminBiz } from "./admin/api";
 import { BUSINESSES, isBizId } from "@/config/businesses";
 import "@fontsource/plus-jakarta-sans/latin-400.css";
 import "@fontsource/plus-jakarta-sans/latin-500.css";
@@ -41,6 +43,8 @@ import {
   ShieldCheck,
   Trash2,
   Users,
+  MoreHorizontal,
+  X,
 } from "lucide-react";
 import { mergeSettings, useSettings, type Settings } from "@/lib/settings";
 import { validateSettings } from "@/lib/validateSettings";
@@ -80,14 +84,22 @@ const BIZ_SECTIONS: SectionDef[] = [
   { key: "overview", label: "Overview", short: "Home", icon: LayoutDashboard },
   { key: "visitors", label: "Visitors & Google", short: "Visitors", icon: BarChart3 },
   { key: "reviews", label: "Google posts & reviews", short: "Google", icon: Star },
-  { key: "hours", label: "Hours & website", short: "Hours", icon: Clock },
+  { key: "hours", label: "Hours & services", short: "Hours", icon: Clock },
   { key: "security", label: "Login & security", short: "Security", icon: ShieldCheck },
+];
+/** Western Local: everything Londis has, including careers. */
+const BIZ_CAREERS_SECTIONS: SectionDef[] = [
+  ...BIZ_SECTIONS.slice(0, 4),
+  { key: "candidates", label: "Candidates", short: "People", icon: Users },
+  { key: "roles", label: "Job roles", short: "Roles", icon: Briefcase },
+  BIZ_SECTIONS[4],
 ];
 
 export default function Admin() {
   const [status, setStatus] = useState<Status>("checking");
   const [email, setEmail] = useState("");
   const [businesses, setBusinesses] = useState<string[]>(["londis"]);
+  const [more, setMore] = useState(false);
   const [params, setParams] = useSearchParams();
   const [collapsed, setCollapsed] = useState(() => {
     try {
@@ -110,11 +122,17 @@ export default function Admin() {
   const wanted = params.get("b") ?? "londis";
   const current = businesses.includes(wanted) ? wanted : businesses[0];
   const biz = isBizId(current) ? current : null;
-  const sections = biz ? BIZ_SECTIONS : SECTIONS;
+  const sections = biz ? (BUSINESSES[biz].careers ? BIZ_CAREERS_SECTIONS : BIZ_SECTIONS) : SECTIONS;
+  // Every admin request for this screen goes to the chosen business
+  setAdminBiz(biz ?? "");
   const raw = params.get("tab");
   // "recruitment" is the old name used in notification emails
   const section: Section =
-    raw === "recruitment" && !biz ? "candidates" : sections.some((x) => x.key === raw) ? (raw as Section) : "overview";
+    raw === "recruitment" && sections.some((x) => x.key === "candidates")
+      ? "candidates"
+      : sections.some((x) => x.key === raw)
+        ? (raw as Section)
+        : "overview";
   const openId = Number(params.get("id")) || undefined;
   const go = (s: Section, id?: number) => {
     const p: Record<string, string> = biz ? { b: biz } : {};
@@ -157,12 +175,12 @@ export default function Admin() {
     // Swap the site's theme colour for the admin's dark green while here
     const theme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     const prevTheme = theme?.content;
-    if (theme) theme.content = "#0F3B22";
-    else add("meta", { name: "theme-color", content: "#0F3B22" });
+    if (theme) theme.content = "#0B0D0C";
+    else add("meta", { name: "theme-color", content: "#0B0D0C" });
     // Dark behind the iPhone status bar / pull-to-refresh area, so the top never shows a light strip
     const html = document.documentElement;
     const prevBg = html.style.backgroundColor;
-    html.style.backgroundColor = "#0F3B22";
+    html.style.backgroundColor = "#0B0D0C";
     const prevTitle = document.title;
     document.title = "Londis Admin";
     return () => {
@@ -208,6 +226,16 @@ export default function Admin() {
 
   const initials = email.slice(0, 2).toUpperCase();
   const siteUrl = biz ? BUSINESSES[biz].publicUrl : "/";
+  // Phone tab bar: the 4 most used sections; everything else is under "More"
+  const MAIN: Section[] = [
+    "overview",
+    "reviews",
+    "hours",
+    sections.some((x) => x.key === "candidates") ? "candidates" : "visitors",
+  ];
+  const tabs = MAIN.map((k) => sections.find((x) => x.key === k)).filter((x): x is SectionDef => !!x);
+  const extra = sections.filter((x) => !MAIN.includes(x.key));
+  const inMore = extra.some((x) => x.key === section);
   const iconBtn =
     "grid h-9 w-9 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20 active:scale-95";
 
@@ -215,7 +243,7 @@ export default function Admin() {
     <div className="admin-ui min-h-screen bg-[#F4F6F5] lg:flex">
       {/* Sidebar (desktop) */}
       <aside
-        className={`sticky top-0 hidden h-screen shrink-0 flex-col bg-forest text-white transition-[width] duration-200 lg:flex ${
+        className={`sticky top-0 hidden h-screen shrink-0 flex-col bg-[#0B0D0C] text-white transition-[width] duration-200 lg:flex ${
           collapsed ? "w-[76px]" : "w-64"
         }`}
       >
@@ -254,7 +282,9 @@ export default function Admin() {
               title={collapsed ? label : undefined}
               aria-label={collapsed ? label : undefined}
               className={`${item} font-semibold ${
-                section === key ? "bg-white text-forest shadow-sm" : "text-white/75 hover:bg-white/10 hover:text-white"
+                section === key
+                  ? "bg-[#F29100] text-[#0B0D0C] shadow-sm"
+                  : "text-white/70 hover:bg-white/10 hover:text-white"
               }`}
             >
               <Icon className="h-4 w-4 shrink-0" /> {!collapsed && label}
@@ -300,7 +330,7 @@ export default function Admin() {
 
       <div className="min-w-0 flex-1">
         {/* Top bar (phone / installed app): solid dark, reaches under the iPhone status bar */}
-        <header className="sticky top-0 z-30 bg-forest pt-[env(safe-area-inset-top)] text-white shadow-[0_1px_0_rgba(255,255,255,0.06)] lg:hidden">
+        <header className="sticky top-0 z-30 bg-[#0B0D0C] pt-[env(safe-area-inset-top)] text-white shadow-[0_1px_0_rgba(255,255,255,0.06)] lg:hidden">
           <div className="flex h-[58px] items-center justify-between gap-3 px-4">
             <BranchPicker value={current} options={businesses} onChange={switchTo} variant="header" />
             <span className="flex shrink-0 items-center gap-2">
@@ -314,16 +344,13 @@ export default function Admin() {
           </div>
         </header>
 
-        {/* Bottom tabs (phone / installed app): dark to match the top bar */}
+        {/* Bottom tabs (phone / installed app): 4 main sections + More */}
         <nav
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-forest pb-[var(--safe-b)] lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#0B0D0C] pb-[var(--safe-b)] lg:hidden"
           aria-label="Admin sections"
         >
-          <div
-            className="grid h-[var(--tabbar-h)]"
-            style={{ gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` }}
-          >
-            {sections.map(({ key, short, icon: Icon }) => {
+          <div className="grid h-[var(--tabbar-h)] grid-cols-5">
+            {tabs.map(({ key, short, icon: Icon }) => {
               const on = section === key;
               return (
                 <button
@@ -332,17 +359,107 @@ export default function Admin() {
                   onClick={() => go(key)}
                   aria-current={on ? "page" : undefined}
                   className={`relative flex flex-col items-center justify-center gap-0.5 text-[10px] tracking-wide transition ${
-                    on ? "font-bold text-white" : "font-medium text-white/50"
+                    on ? "font-bold text-[#F29100]" : "font-medium text-white/55"
                   }`}
                 >
-                  {on && <span className="absolute top-0 h-[3px] w-8 rounded-b-full bg-sun" />}
+                  {on && <span className="absolute top-0 h-[3px] w-8 rounded-b-full bg-[#F29100]" />}
                   <Icon className="h-[21px] w-[21px]" strokeWidth={on ? 2.25 : 1.75} />
                   {short}
                 </button>
               );
             })}
+            <button
+              type="button"
+              onClick={() => setMore(true)}
+              aria-haspopup="dialog"
+              className={`relative flex flex-col items-center justify-center gap-0.5 text-[10px] tracking-wide transition ${
+                inMore ? "font-bold text-[#F29100]" : "font-medium text-white/55"
+              }`}
+            >
+              {inMore && <span className="absolute top-0 h-[3px] w-8 rounded-b-full bg-[#F29100]" />}
+              <MoreHorizontal className="h-[21px] w-[21px]" strokeWidth={inMore ? 2.25 : 1.75} />
+              More
+            </button>
           </div>
         </nav>
+
+        {more &&
+          createPortal(
+            <div
+              className="admin-ui fixed inset-0 z-[60] flex items-end lg:hidden"
+              role="dialog"
+              aria-modal="true"
+              aria-label="More"
+            >
+              <button
+                type="button"
+                aria-label="Close"
+                className="absolute inset-0 bg-black/55"
+                onClick={() => setMore(false)}
+              />
+              <div className="relative w-full rounded-t-[28px] bg-white pb-[max(1rem,env(safe-area-inset-bottom))] text-ink shadow-2xl">
+                <div className="mx-auto mt-2.5 h-1.5 w-10 rounded-full bg-gray-300" />
+                <div className="flex items-center justify-between px-5 pb-1 pt-3">
+                  <h2 className="text-lg font-extrabold tracking-tight">More</h2>
+                  <button
+                    type="button"
+                    onClick={() => setMore(false)}
+                    className="grid h-9 w-9 place-items-center rounded-full bg-gray-100 text-ink/70"
+                    aria-label="Close"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="grid grid-cols-3 gap-2.5 px-4 pb-2 pt-2">
+                  {extra.map(({ key, label, icon: Icon }) => {
+                    const on = section === key;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => {
+                          setMore(false);
+                          go(key);
+                        }}
+                        className={`flex flex-col items-center gap-2 rounded-2xl px-2 py-4 text-center text-[13px] font-semibold leading-tight transition ${
+                          on ? "bg-[#F29100]/15 text-[#0B0D0C] ring-2 ring-[#F29100]" : "bg-gray-50 active:bg-gray-100"
+                        }`}
+                      >
+                        <span
+                          className={`grid h-11 w-11 place-items-center rounded-full ${on ? "bg-[#F29100] text-[#0B0D0C]" : "bg-brand text-white"}`}
+                        >
+                          <Icon className="h-5 w-5" />
+                        </span>
+                        {label}
+                      </button>
+                    );
+                  })}
+                  <a
+                    href={siteUrl}
+                    target={biz ? "_blank" : undefined}
+                    rel="noopener noreferrer"
+                    className="flex flex-col items-center gap-2 rounded-2xl bg-gray-50 px-2 py-4 text-center text-[13px] font-semibold leading-tight active:bg-gray-100"
+                  >
+                    <span className="grid h-11 w-11 place-items-center rounded-full bg-[#0B0D0C] text-white">
+                      <ExternalLink className="h-5 w-5" />
+                    </span>
+                    View website
+                  </a>
+                  <a
+                    href="/cdn-cgi/access/logout"
+                    className="flex flex-col items-center gap-2 rounded-2xl bg-gray-50 px-2 py-4 text-center text-[13px] font-semibold leading-tight active:bg-gray-100"
+                  >
+                    <span className="grid h-11 w-11 place-items-center rounded-full bg-[#0B0D0C] text-white">
+                      <LogOut className="h-5 w-5" />
+                    </span>
+                    Sign out
+                  </a>
+                </div>
+                <p className="truncate px-5 pt-1 text-center text-xs text-ink/50">Signed in as {email}</p>
+              </div>
+            </div>,
+            document.body,
+          )}
 
         <main
           className={`mx-auto px-4 pb-28 pt-6 md:px-8 md:pt-10 lg:pb-10 ${section === "hours" ? "max-w-4xl" : "max-w-6xl"}`}
@@ -358,6 +475,8 @@ export default function Admin() {
                 </div>
               )}
               {section === "hours" && <BizEditor biz={biz} />}
+              {section === "candidates" && <Candidates key={biz} openId={openId} />}
+              {section === "roles" && <Roles key={biz} />}
               {section === "security" && <Security email={email} />}
             </>
           ) : (

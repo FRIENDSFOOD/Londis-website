@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Banknote, Coffee, Gift, Package, Receipt, Smartphone, Store, Ticket, type LucideIcon } from "lucide-react";
+import { Banknote, Coffee, Gift, Package, Pill, Receipt, Smartphone, Store, Ticket, Truck, type LucideIcon } from "lucide-react";
 import type { Service } from "@/config/site";
 
 /** Icons available for services without a logo (choose in /admin). */
@@ -12,6 +12,8 @@ export const SERVICE_ICONS: Record<string, LucideIcon> = {
   coffee: Coffee,
   gift: Gift,
   store: Store,
+  pill: Pill,
+  truck: Truck,
 };
 
 /**

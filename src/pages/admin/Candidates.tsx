@@ -21,7 +21,7 @@ import { DAYS, STATUSES, type CandidateStatus } from "@/lib/careersOptions";
 
 /** Admin recruitment dashboard: candidates (applications + registered interest) and vacancies. */
 
-import { ADMIN_API as API, call, fmtDate, type Counts } from "./api";
+import { ADMIN_API as API, adminBiz, call, fmtDate, withBiz, type Counts } from "./api";
 
 type ListItem = {
   id: number;
@@ -392,7 +392,7 @@ function Detail({
           <div className="space-y-8 p-6">
             <div className="flex flex-wrap gap-2">
               <a
-                href={`mailto:${c.email}?subject=${encodeURIComponent(`Your application ${c.ref} – Londis Bath Lane`)}`}
+                href={`mailto:${c.email}?subject=${encodeURIComponent(`Your application ${c.ref} – ${adminBiz() === "western" ? "Western Local" : "Londis Bath Lane"}`)}`}
                 className="btn-primary px-4 py-2"
               >
                 <Mail className="h-4 w-4" /> Email
@@ -401,7 +401,7 @@ function Detail({
                 <Phone className="h-4 w-4" /> Call
               </a>
               {!!c.has_cv && (
-                <a href={`${API}/candidates/${c.id}/cv`} className="btn-ghost px-4 py-2">
+                <a href={`${API}${withBiz(`/candidates/${c.id}/cv`)}`} className="btn-ghost px-4 py-2">
                   <Download className="h-4 w-4" /> Download CV
                 </a>
               )}
