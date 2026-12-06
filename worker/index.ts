@@ -56,6 +56,7 @@ const routes: [string, Route][] = [
   ["/api/admin/google/location", { POST: google.chooseLocation }],
   ["/api/admin/google/refresh", { POST: google.refreshLocations }],
   ["/api/admin/google/sync", { POST: google.syncNow }],
+  ["/api/admin/google/insights", { GET: google.insights }],
   ["/api/admin/google/disconnect", { POST: google.disconnect }],
   ["/api/admin/vacancies/:id", { PUT: adminCareers.updateVacancy, DELETE: adminCareers.deleteVacancy }],
 ];

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Eye, Smartphone, Users } from "lucide-react";
 import { call, fmtDate } from "./api";
+import GoogleInsights from "./GoogleInsights";
 
 /** Admin: how many people visit the website (cookieless daily counts). */
 
@@ -85,9 +86,9 @@ export default function Visitors() {
     <div className="space-y-6 pb-16">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl">Website visitors</h1>
+          <h1 className="text-3xl">Visitors</h1>
           <p className="mt-1 text-sm text-ink/70">
-            People who opened friendsfood.co.uk, counted without cookies.
+            Your website and your Google listing. Website visits are counted without cookies.
             {data.countingSince && ` Counting since ${fmtDate(data.countingSince)}.`}
           </p>
         </div>
@@ -138,6 +139,8 @@ export default function Visitors() {
           <span>Today</span>
         </div>
       </section>
+
+      <GoogleInsights days={days} />
 
       <div className="grid gap-4 md:grid-cols-2">
         <section className="card p-6">

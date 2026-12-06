@@ -53,7 +53,7 @@ const todayISO = () => new Date().toISOString().slice(0, 10);
 
 const SECTIONS: { key: Section; label: string; short: string; icon: typeof Clock }[] = [
   { key: "overview", label: "Overview", short: "Home", icon: LayoutDashboard },
-  { key: "visitors", label: "Website visitors", short: "Visitors", icon: BarChart3 },
+  { key: "visitors", label: "Visitors & Google", short: "Visitors", icon: BarChart3 },
   { key: "hours", label: "Hours & services", short: "Hours", icon: Clock },
   { key: "candidates", label: "Candidates", short: "People", icon: Users },
   { key: "roles", label: "Job roles", short: "Roles", icon: Briefcase },

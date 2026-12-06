@@ -2,6 +2,9 @@ import { site, type DayHours, type SeasonalHours } from "../../../src/config/sit
 import { requireAdmin } from "../../lib/access";
 import { json, sameOrigin, SETTINGS_KEY, type Env, type Handler, type StoredSettings } from "../../lib/env";
 import {
+  INSIGHT_METRICS,
+  toInsightDays,
+  type InsightDay,
   KV_GOOGLE_REVIEWS,
   decryptToken,
   encryptToken,
@@ -284,4 +287,80 @@ export const disconnect = admin(async ({ env }) => {
   await env.SETTINGS.delete(KV_GOOGLE_SYNC);
   await env.SETTINGS.delete(KV_GOOGLE_REVIEWS);
   return json({ ok: true });
+});
+
+const PERF = "https://businessprofileperformance.googleapis.com/v1";
+
+/** How people found and used the shop on Google Search & Maps (cached 6 hours). */
+export const insights = admin(async ({ request, env }) => {
+  const days = Math.min(180, Math.max(7, Number(new URL(request.url).searchParams.get("days")) || 30));
+  const cacheKey = `google:insights:${days}`;
+  const cached = await env.SETTINGS.get(cacheKey);
+  if (cached) return new Response(cached, { headers: { "content-type": "application/json" } });
+
+  const conn = await env.SETTINGS.get<Connection>(KV_GOOGLE, "json");
+  if (!configured(env) || !conn?.location) return json({ error: "Connect Google on the Hours page first." }, 409);
+  const token = await accessToken(env, conn);
+  const h = { authorization: `Bearer ${token}` };
+
+  // Google's numbers arrive a few days late, so the range ends 3 days ago.
+  const end = new Date(Date.now() - 3 * 86400000);
+  const start = new Date(end.getTime() - (days - 1) * 86400000);
+  const q = new URLSearchParams();
+  for (const m of INSIGHT_METRICS) q.append("dailyMetrics", m);
+  const put = (p: string, d: Date) => {
+    q.set(`${p}.year`, String(d.getUTCFullYear()));
+    q.set(`${p}.month`, String(d.getUTCMonth() + 1));
+    q.set(`${p}.day`, String(d.getUTCDate()));
+  };
+  put("dailyRange.startDate", start);
+  put("dailyRange.endDate", end);
+  const res = await fetch(`${PERF}/${conn.location.name}:fetchMultiDailyMetricsTimeSeries?${q}`, { headers: h });
+  if (!res.ok) return json({ error: await googleError(res) }, 502);
+  const series = toInsightDays(await res.json());
+
+  // Top search terms people used to find the shop (last full month).
+  let keywords: { term: string; count: string }[] = [];
+  try {
+    const now = new Date();
+    const m = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+    const kq = new URLSearchParams({
+      "monthlyRange.startMonth.year": String(m.getUTCFullYear()),
+      "monthlyRange.startMonth.month": String(m.getUTCMonth() + 1),
+      "monthlyRange.endMonth.year": String(m.getUTCFullYear()),
+      "monthlyRange.endMonth.month": String(m.getUTCMonth() + 1),
+      pageSize: "10",
+    });
+    const kr = await fetch(`${PERF}/${conn.location.name}/searchkeywords/impressions/monthly?${kq}`, { headers: h });
+    if (kr.ok) {
+      const kb = (await kr.json()) as {
+        searchKeywordsCounts?: { searchKeyword: string; insightsValue?: { value?: string; threshold?: string } }[];
+      };
+      keywords = (kb.searchKeywordsCounts ?? []).map((k) => ({
+        term: k.searchKeyword,
+        count: k.insightsValue?.value ?? `under ${k.insightsValue?.threshold ?? "15"}`,
+      }));
+    }
+  } catch {
+    // keywords are optional
+  }
+
+  const total = (k: keyof Omit<InsightDay, "day">) => series.reduce((a, d) => a + d[k], 0);
+  const body = JSON.stringify({
+    days,
+    from: start.toISOString().slice(0, 10),
+    to: end.toISOString().slice(0, 10),
+    totals: {
+      views: total("search") + total("maps"),
+      search: total("search"),
+      maps: total("maps"),
+      calls: total("calls"),
+      directions: total("directions"),
+      website: total("website"),
+    },
+    series,
+    keywords,
+  });
+  await env.SETTINGS.put(cacheKey, body, { expirationTtl: 6 * 3600 });
+  return new Response(body, { headers: { "content-type": "application/json" } });
 });

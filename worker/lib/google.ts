@@ -154,3 +154,52 @@ export function toPublicReviews(
     reviews,
   };
 }
+
+/* ---------- Business Profile Performance (views, calls, directions) ---------- */
+
+export const INSIGHT_METRICS = [
+  "BUSINESS_IMPRESSIONS_MOBILE_SEARCH",
+  "BUSINESS_IMPRESSIONS_DESKTOP_SEARCH",
+  "BUSINESS_IMPRESSIONS_MOBILE_MAPS",
+  "BUSINESS_IMPRESSIONS_DESKTOP_MAPS",
+  "CALL_CLICKS",
+  "BUSINESS_DIRECTION_REQUESTS",
+  "WEBSITE_CLICKS",
+] as const;
+
+type DatedValue = { date?: { year: number; month: number; day: number }; value?: string };
+type PerfResponse = {
+  multiDailyMetricTimeSeries?: {
+    dailyMetricTimeSeries?: { dailyMetric?: string; timeSeries?: { datedValues?: DatedValue[] } }[];
+  }[];
+};
+
+export type InsightDay = {
+  day: string;
+  search: number;
+  maps: number;
+  calls: number;
+  directions: number;
+  website: number;
+};
+
+/** Google's per-metric daily series → one row per day with the numbers the admin shows. */
+export function toInsightDays(body: PerfResponse): InsightDay[] {
+  const days = new Map<string, InsightDay>();
+  for (const group of body.multiDailyMetricTimeSeries ?? [])
+    for (const s of group.dailyMetricTimeSeries ?? [])
+      for (const v of s.timeSeries?.datedValues ?? []) {
+        if (!v.date) continue;
+        const day = `${v.date.year}-${String(v.date.month).padStart(2, "0")}-${String(v.date.day).padStart(2, "0")}`;
+        const row = days.get(day) ?? { day, search: 0, maps: 0, calls: 0, directions: 0, website: 0 };
+        const n = Number(v.value ?? 0) || 0;
+        const m = s.dailyMetric ?? "";
+        if (m.includes("_SEARCH")) row.search += n;
+        else if (m.includes("_MAPS")) row.maps += n;
+        else if (m === "CALL_CLICKS") row.calls += n;
+        else if (m === "BUSINESS_DIRECTION_REQUESTS") row.directions += n;
+        else if (m === "WEBSITE_CLICKS") row.website += n;
+        days.set(day, row);
+      }
+  return [...days.values()].sort((a, b) => a.day.localeCompare(b.day));
+}

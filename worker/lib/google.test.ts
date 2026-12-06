@@ -99,3 +99,31 @@ describe("Google reviews for the website", () => {
     ]);
   });
 });
+
+import { toInsightDays } from "./google";
+
+describe("Google profile insights", () => {
+  it("adds up Search and Maps views per day", () => {
+    const d = { year: 2026, month: 12, day: 1 };
+    const rows = toInsightDays({
+      multiDailyMetricTimeSeries: [
+        {
+          dailyMetricTimeSeries: [
+            {
+              dailyMetric: "BUSINESS_IMPRESSIONS_MOBILE_SEARCH",
+              timeSeries: { datedValues: [{ date: d, value: "10" }] },
+            },
+            {
+              dailyMetric: "BUSINESS_IMPRESSIONS_DESKTOP_SEARCH",
+              timeSeries: { datedValues: [{ date: d, value: "2" }] },
+            },
+            { dailyMetric: "BUSINESS_IMPRESSIONS_MOBILE_MAPS", timeSeries: { datedValues: [{ date: d, value: "7" }] } },
+            { dailyMetric: "CALL_CLICKS", timeSeries: { datedValues: [{ date: d }] } },
+            { dailyMetric: "BUSINESS_DIRECTION_REQUESTS", timeSeries: { datedValues: [{ date: d, value: "3" }] } },
+          ],
+        },
+      ],
+    });
+    expect(rows).toEqual([{ day: "2026-12-01", search: 12, maps: 7, calls: 0, directions: 3, website: 0 }]);
+  });
+});
