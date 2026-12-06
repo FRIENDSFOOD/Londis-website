@@ -21,6 +21,8 @@ type Words = {
   contact: string;
   privacy: string;
   privacyText: string;
+  howTo: string;
+  safety: string;
   days: Record<string, string>;
 };
 
@@ -49,6 +51,8 @@ export const WORDS: Record<Lang, Words> = {
     privacy: "Privacy",
     privacyText:
       "This website doesn't use cookies or collect personal information. If you contact us by phone, WhatsApp or email, we only use your details to reply to you.",
+    howTo: "How to order",
+    safety: "Safety first",
     days: days(EN_DAYS),
   },
   ta: {
@@ -72,6 +76,8 @@ export const WORDS: Record<Lang, Words> = {
     privacy: "தனியுரிமை",
     privacyText:
       "இந்த இணையதளம் குக்கீகளைப் பயன்படுத்துவதில்லை, தனிப்பட்ட தகவல்களையும் சேகரிப்பதில்லை. நீங்கள் எங்களைத் தொடர்பு கொண்டால், உங்களுக்குப் பதிலளிக்க மட்டுமே உங்கள் விவரங்களைப் பயன்படுத்துவோம்.",
+    howTo: "எப்படி ஆர்டர் செய்வது",
+    safety: "பாதுகாப்பு முதலில்",
     days: days(["திங்கள்", "செவ்வாய்", "புதன்", "வியாழன்", "வெள்ளி", "சனி", "ஞாயிறு"]),
   },
   si: {
@@ -95,6 +101,8 @@ export const WORDS: Record<Lang, Words> = {
     privacy: "පෞද්ගලිකත්වය",
     privacyText:
       "මෙම වෙබ් අඩවිය කුකී භාවිත නොකරන අතර පුද්ගලික තොරතුරු එකතු නොකරයි. ඔබ අප අමතන්නේ නම්, ඔබට පිළිතුරු දීමට පමණක් ඔබේ විස්තර භාවිත කරමු.",
+    howTo: "ඇණවුම් කරන්නේ කෙසේද",
+    safety: "ආරක්ෂාව පළමුව",
     days: days(["සඳුදා", "අඟහරුවාදා", "බදාදා", "බ්‍රහස්පතින්දා", "සිකුරාදා", "සෙනසුරාදා", "ඉරිදා"]),
   },
 };

@@ -170,7 +170,7 @@ export default {
       if (!(res.headers.get("content-type") || "").includes("text/html")) return res;
       const out = new HTMLRewriter()
         .on('link[rel="manifest"]', { element: (e) => void e.setAttribute("href", "/admin-app/manifest.webmanifest") })
-        .on('link[rel="apple-touch-icon"]', { element: (e) => void e.setAttribute("href", "/admin-app/apple-touch-icon.png") })
+        .on('link[rel="apple-touch-icon"]', { element: (e) => void e.setAttribute("href", "/admin-app/apple-touch-icon.png?v=2") })
         .on('meta[name="theme-color"]', { element: (e) => void e.setAttribute("content", "#0F3B22") })
         .on("title", { element: (e) => void e.setInnerContent("Londis Admin") })
         .on("head", {

@@ -119,7 +119,7 @@ export default function Admin() {
       } else add("link", { rel, href });
     };
     swap('link[rel="manifest"]', "/admin-app/manifest.webmanifest", "manifest");
-    swap('link[rel="apple-touch-icon"]', "/admin-app/apple-touch-icon.png", "apple-touch-icon");
+    swap('link[rel="apple-touch-icon"]', "/admin-app/apple-touch-icon.png?v=2", "apple-touch-icon");
     add("meta", { name: "apple-mobile-web-app-title", content: "Londis Admin" });
     add("meta", { name: "apple-mobile-web-app-capable", content: "yes" });
     add("meta", { name: "mobile-web-app-capable", content: "yes" });
@@ -195,7 +195,7 @@ export default function Admin() {
           className={`flex items-center pb-6 pt-7 ${collapsed ? "flex-col gap-3 px-3" : "justify-between gap-2 px-5"}`}
         >
           <div className="flex min-w-0 items-center gap-3">
-            <img src="/admin-app/icon-192.png" alt="" className="h-11 w-11 shrink-0 rounded-xl shadow-lg" />
+            <img src="/admin-app/icon-192.png?v=2" alt="" className="h-11 w-11 shrink-0 rounded-xl shadow-lg" />
             {!collapsed && (
               <span className="min-w-0 leading-tight">
                 <span className="block truncate font-display text-lg font-extrabold">Londis Admin</span>
@@ -273,7 +273,7 @@ export default function Admin() {
         <header className="sticky top-0 z-30 bg-forest pt-[calc(env(safe-area-inset-top)+6px)] text-white lg:hidden">
           <div className="flex h-12 items-center justify-between px-4 pb-1">
             <span className="flex items-center gap-2.5">
-              <img src="/admin-app/icon-192.png" alt="" className="h-8 w-8 rounded-[9px] ring-1 ring-white/15" />
+              <img src="/admin-app/icon-192.png?v=2" alt="" className="h-8 w-8 rounded-[9px] ring-1 ring-white/15" />
               <span className="leading-tight">
                 <span className="block font-display text-base font-extrabold">Londis Admin</span>
                 <span className="block text-[11px] text-white/60">

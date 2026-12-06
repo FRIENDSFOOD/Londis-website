@@ -29,6 +29,10 @@ export type BizSettings = {
   products: BizProduct[];
 };
 
+/** Text in English plus optional Tamil / Sinhala. */
+export type L = { en: string; ta?: string; si?: string };
+export const tr = (t: L, lang: Lang) => t[lang] || t.en;
+
 export type BizInfo = {
   id: BizId;
   name: string;
@@ -50,6 +54,14 @@ export type BizInfo = {
   schemaType: string;
   theme: { primary: string; dark: string; light: string; accent: string };
   extras?: { label: string; url: string }[];
+  /** Hero illustration */
+  heroArt: "fields" | "shop";
+  /** Pre-filled WhatsApp message */
+  waText: L;
+  featuresTitle: L;
+  features: { icon: string; title: L; text: L }[];
+  steps?: { title: L; text: L }[];
+  safety?: L;
   defaults: BizSettings;
 };
 
@@ -83,8 +95,17 @@ export const BUSINESSES: Record<BizId, BizInfo> = {
       { label: "Facebook", url: "https://www.facebook.com/p/Western-Local-61581785536048/" },
     ],
     schemaType: "ConvenienceStore",
-    theme: { primary: "#1D4ED8", dark: "#0B1F4D", light: "#EEF3FF", accent: "#F59E0B" },
+    theme: { primary: "#C8102E", dark: "#5C0A14", light: "#FDF0F1", accent: "#FFC72C" },
     extras: [{ label: "Food hygiene rating", url: "https://ratings.food.gov.uk/business/1708056" }],
+    heroArt: "shop",
+    waText: { en: "Hi Western Local, " },
+    featuresTitle: { en: "Why shop with us" },
+    features: [
+      { icon: "clock", title: { en: "Open 7 days" }, text: { en: "Early till late — 7am to 11pm, 8am on Sundays." } },
+      { icon: "apple", title: { en: "Fresh every week" }, text: { en: "Fruit, veg and essentials for tonight's dinner or the weekly shop." } },
+      { icon: "package", title: { en: "Parcels made easy" }, text: { en: "Amazon Counter and Royal Mail / Collect+ point." } },
+      { icon: "heart", title: { en: "Friendly local team" }, text: { en: "Can't find something? Just ask at the counter." } },
+    ],
     defaults: {
       phone: "0116 226 1273",
       whatsapp: "07399 799977",
@@ -133,7 +154,87 @@ export const BUSINESSES: Record<BizId, BizInfo> = {
     googleTitle: "NRP Agro Chemicals",
     socials: [],
     schemaType: "Store",
-    theme: { primary: "#15803D", dark: "#14321F", light: "#EFF8EE", accent: "#CA8A04" },
+    theme: { primary: "#15803D", dark: "#0E2A19", light: "#F1F8EC", accent: "#E8B10D" },
+    heroArt: "fields",
+    waText: {
+      en: "Hello NRP Agro Chemicals, I'd like to ask about ",
+      ta: "வணக்கம் NRP Agro Chemicals, நான் இது பற்றிக் கேட்க விரும்புகிறேன்: ",
+      si: "ආයුබෝවන් NRP Agro Chemicals, මට මේ ගැන විමසීමට අවශ්‍යයි: ",
+    },
+    featuresTitle: {
+      en: "Why farmers choose us",
+      ta: "விவசாயிகள் எங்களைத் தேர்ந்தெடுப்பது ஏன்",
+      si: "ගොවීන් අපව තෝරා ගන්නේ ඇයි",
+    },
+    features: [
+      {
+        icon: "shield",
+        title: { en: "Quality products", ta: "தரமான பொருட்கள்", si: "උසස් තත්ත්වයේ භාණ්ඩ" },
+        text: {
+          en: "Genuine seeds, fertilisers and agro-chemicals from trusted brands.",
+          ta: "நம்பகமான நிறுவனங்களின் உண்மையான விதைகள், உரங்கள் மற்றும் விவசாய இரசாயனங்கள்.",
+          si: "විශ්වාසදායක සමාගම්වල සැබෑ බීජ, පොහොර සහ කෘෂි රසායන.",
+        },
+      },
+      {
+        icon: "tag",
+        title: { en: "Fair prices", ta: "நியாயமான விலை", si: "සාධාරණ මිල" },
+        text: {
+          en: "Honest prices for every farmer, big or small.",
+          ta: "சிறிய, பெரிய எல்லா விவசாயிகளுக்கும் நேர்மையான விலை.",
+          si: "කුඩා හෝ විශාල සෑම ගොවියෙකුටම සාධාරණ මිල.",
+        },
+      },
+      {
+        icon: "chat",
+        title: { en: "Friendly advice", ta: "நட்பான ஆலோசனை", si: "මිත්‍රශීලී උපදෙස්" },
+        text: {
+          en: "Tell us your crop and the problem — we'll help you choose the right product.",
+          ta: "உங்கள் பயிர் மற்றும் பிரச்சினையைச் சொல்லுங்கள் — சரியான பொருளைத் தேர்ந்தெடுக்க உதவுவோம்.",
+          si: "ඔබේ බෝගය සහ ගැටලුව අපට කියන්න — නිවැරදි භාණ්ඩය තෝරා ගැනීමට අපි උදව් කරමු.",
+        },
+      },
+      {
+        icon: "heart",
+        title: { en: "Family business", ta: "குடும்ப வணிகம்", si: "පවුලේ ව්‍යාපාරය" },
+        text: {
+          en: "Navaratnam & Sons — serving local farmers.",
+          ta: "நவரத்தினம் & சன்ஸ் — உள்ளூர் விவசாயிகளுக்கான சேவை.",
+          si: "නවරත්නම් සහ පුතුන් — ප්‍රදේශයේ ගොවීන්ට සේවය.",
+        },
+      },
+    ],
+    steps: [
+      {
+        title: { en: "Call or WhatsApp", ta: "அழைக்கவும் அல்லது WhatsApp செய்யவும்", si: "අමතන්න හෝ WhatsApp කරන්න" },
+        text: {
+          en: "Tell us what you need, or send a photo of the crop problem.",
+          ta: "உங்களுக்குத் தேவையானதைச் சொல்லுங்கள், அல்லது பயிர்ப் பிரச்சினையின் படத்தை அனுப்புங்கள்.",
+          si: "ඔබට අවශ්‍ය දේ කියන්න, නැතහොත් බෝග ගැටලුවේ ඡායාරූපයක් එවන්න.",
+        },
+      },
+      {
+        title: { en: "We check stock & price", ta: "இருப்பு மற்றும் விலையை உறுதிப்படுத்துவோம்", si: "තොග සහ මිල තහවුරු කරමු" },
+        text: {
+          en: "We recommend the right product and amount for your field.",
+          ta: "உங்கள் வயலுக்குச் சரியான பொருளையும் அளவையும் பரிந்துரைப்போம்.",
+          si: "ඔබේ කෙතට නිවැරදි භාණ්ඩය සහ ප්‍රමාණය නිර්දේශ කරමු.",
+        },
+      },
+      {
+        title: { en: "Collect from the shop", ta: "கடையில் பெற்றுக்கொள்ளுங்கள்", si: "සාප්පුවෙන් ලබා ගන්න" },
+        text: {
+          en: "Nedunkerney Road, Sannasi Paranthan.",
+          ta: "நெடுங்கேணி வீதி, சன்னாசிபரந்தன்.",
+          si: "නෙඩුන්කේනි පාර, සන්නාසිපරන්තන්.",
+        },
+      },
+    ],
+    safety: {
+      en: "Use agro-chemicals safely: always read the label, wear gloves and a mask, and keep them away from children, food and water.",
+      ta: "விவசாய இரசாயனங்களைப் பாதுகாப்பாகப் பயன்படுத்துங்கள்: எப்போதும் லேபிளைப் படியுங்கள், கையுறையும் முகக்கவசமும் அணியுங்கள், குழந்தைகள், உணவு, நீர் ஆகியவற்றிலிருந்து தொலைவில் வையுங்கள்.",
+      si: "කෘෂි රසායන ආරක්ෂිතව භාවිත කරන්න: සැමවිටම ලේබලය කියවන්න, අත්වැසුම් සහ මුඛ ආවරණ පළඳින්න, ළමුන්, ආහාර සහ ජලයෙන් ඈත් කර තබන්න.",
+    },
     defaults: {
       phone: "+94 77 567 0566",
       whatsapp: "+94 77 567 0566",

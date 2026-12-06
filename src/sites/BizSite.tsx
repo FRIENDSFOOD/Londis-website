@@ -4,6 +4,10 @@ import {
   Bug,
   Clock,
   CupSoda,
+  Heart,
+  ShieldCheck,
+  Tag,
+  TriangleAlert,
   ExternalLink,
   FlaskConical,
   Flower2,
@@ -27,6 +31,7 @@ import {
   BUSINESSES,
   bizOpenStatus,
   telHref,
+  tr,
   waHref,
   type BizId,
   type BizProduct,
@@ -34,6 +39,7 @@ import {
   type Lang,
 } from "@/config/businesses";
 import { fmtTime, WORDS } from "./i18n";
+import { FieldsArt, ShopArt } from "./HeroArt";
 
 const ICONS: Record<string, typeof Star> = {
   basket: ShoppingBasket,
@@ -51,6 +57,11 @@ const ICONS: Record<string, typeof Star> = {
   tools: Wrench,
   flower: Flower2,
   star: Star,
+  clock: Clock,
+  heart: Heart,
+  shield: ShieldCheck,
+  tag: Tag,
+  chat: MessageCircle,
 };
 
 function startLang(langs: Lang[]): Lang {
@@ -112,6 +123,8 @@ export default function BizSite({ id }: { id: BizId }) {
     () => new Intl.DateTimeFormat("en-GB", { timeZone: b.timeZone, weekday: "long" }).format(new Date()),
     [b.timeZone],
   );
+  const wa = `${waHref(s.whatsapp || s.phone, b.address.countryCode)}?text=${encodeURIComponent(tr(b.waText, lang))}`;
+  const Art = b.heroArt === "fields" ? FieldsArt : ShopArt;
   const dirUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(b.mapQuery)}`;
   const theme = {
     "--p": b.theme.primary,
@@ -167,7 +180,8 @@ export default function BizSite({ id }: { id: BizId }) {
             aria-hidden
             className="absolute inset-0 opacity-[0.08] [background-image:radial-gradient(circle_at_1px_1px,#fff_1px,transparent_0)] [background-size:22px_22px]"
           />
-          <div className="relative mx-auto max-w-6xl px-4 py-16 md:py-24">
+          <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 md:grid-cols-[1.15fr_1fr] md:py-20">
+            <div>
             <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-sm font-medium">
               <span className={`h-2.5 w-2.5 rounded-full ${status.open ? "bg-emerald-400" : "bg-red-400"}`} />
               {statusText}
@@ -182,7 +196,7 @@ export default function BizSite({ id }: { id: BizId }) {
                 <Phone className="h-4 w-4" /> {w.call} {s.phone}
               </a>
               {s.whatsapp && (
-                <a href={waHref(s.whatsapp, b.address.countryCode)} target="_blank" rel="noopener noreferrer" className={`${btn} bg-[#25D366] text-[#0B2E1A] hover:brightness-95`}>
+                <a href={wa} target="_blank" rel="noopener noreferrer" className={`${btn} bg-[#25D366] text-[#0B2E1A] hover:brightness-95`}>
                   <MessageCircle className="h-4 w-4" /> WhatsApp
                 </a>
               )}
@@ -190,6 +204,31 @@ export default function BizSite({ id }: { id: BizId }) {
                 <Navigation className="h-4 w-4" /> {w.directions}
               </a>
             </div>
+            </div>
+            <Art className="w-full max-w-md justify-self-center drop-shadow-2xl md:max-w-none" />
+          </div>
+        </section>
+
+        {/* Why choose us */}
+        <section className="border-b border-black/5 bg-[var(--l)]" aria-labelledby="why">
+          <div className="mx-auto max-w-6xl px-4 py-12 md:py-14">
+            <h2 id="why" className="font-display text-2xl font-bold md:text-3xl">{tr(b.featuresTitle, lang)}</h2>
+            <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {b.features.map((f) => {
+                const Icon = ICONS[f.icon] ?? Star;
+                return (
+                  <li key={f.title.en} className="flex gap-3">
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--a)] text-[var(--d)]">
+                      <Icon className="h-5 w-5" />
+                    </span>
+                    <span>
+                      <span className="block font-display font-bold">{tr(f.title, lang)}</span>
+                      <span className="mt-0.5 block text-sm text-black/65">{tr(f.text, lang)}</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         </section>
 
@@ -215,8 +254,47 @@ export default function BizSite({ id }: { id: BizId }) {
           </ul>
         </section>
 
+        {b.steps && (
+          <section className="bg-[var(--d)] text-white" aria-labelledby="how">
+            <div className="mx-auto max-w-6xl px-4 py-14 md:py-16">
+              <h2 id="how" className="font-display text-3xl font-bold">{w.howTo}</h2>
+              <ol className="mt-8 grid gap-5 md:grid-cols-3">
+                {b.steps.map((st, i) => (
+                  <li key={i} className="rounded-2xl bg-white/[0.07] p-6 ring-1 ring-white/10">
+                    <span className="grid h-10 w-10 place-items-center rounded-full bg-[var(--a)] font-display text-lg font-extrabold text-[var(--d)]">
+                      {i + 1}
+                    </span>
+                    <h3 className="mt-4 font-display text-lg font-bold">{tr(st.title, lang)}</h3>
+                    <p className="mt-1 text-sm text-white/75">{tr(st.text, lang)}</p>
+                  </li>
+                ))}
+              </ol>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <a href={wa} target="_blank" rel="noopener noreferrer" className={`${btn} bg-[#25D366] text-[#0B2E1A] hover:brightness-95`}>
+                  <MessageCircle className="h-4 w-4" /> WhatsApp
+                </a>
+                <a href={telHref(s.phone, b.address.countryCode)} className={`${btn} bg-white text-[var(--d)] hover:bg-white/90`}>
+                  <Phone className="h-4 w-4" /> {w.call}
+                </a>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {b.safety && (
+          <section className="mx-auto max-w-6xl px-4 pt-12" aria-labelledby="safety">
+            <div className="flex gap-4 rounded-2xl border border-amber-300 bg-amber-50 p-5">
+              <TriangleAlert className="mt-0.5 h-6 w-6 shrink-0 text-amber-600" />
+              <div>
+                <h2 id="safety" className="font-display text-lg font-bold">{w.safety}</h2>
+                <p className="mt-1 text-sm text-black/75">{tr(b.safety, lang)}</p>
+              </div>
+            </div>
+          </section>
+        )}
+
         {/* About + hours */}
-        <section className="bg-gray-50">
+        <section>
           <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-2 md:py-20">
             <div>
               <h2 className="font-display text-3xl font-bold">{w.about}</h2>
@@ -276,7 +354,7 @@ export default function BizSite({ id }: { id: BizId }) {
               {s.whatsapp && (
                 <li className="flex gap-3">
                   <MessageCircle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--p)]" />
-                  <a href={waHref(s.whatsapp, b.address.countryCode)} target="_blank" rel="noopener noreferrer" className="font-semibold hover:underline">
+                  <a href={wa} target="_blank" rel="noopener noreferrer" className="font-semibold hover:underline">
                     WhatsApp {s.whatsapp}
                   </a>
                 </li>
@@ -352,7 +430,7 @@ export default function BizSite({ id }: { id: BizId }) {
         <a href={telHref(s.phone, b.address.countryCode)} className="flex flex-col items-center gap-0.5 py-2.5 text-xs font-semibold text-[var(--p)]">
           <Phone className="h-5 w-5" /> {w.call}
         </a>
-        <a href={waHref(s.whatsapp || s.phone, b.address.countryCode)} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center gap-0.5 py-2.5 text-xs font-semibold text-[#128C4A]">
+        <a href={wa} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center gap-0.5 py-2.5 text-xs font-semibold text-[#128C4A]">
           <MessageCircle className="h-5 w-5" /> WhatsApp
         </a>
         <a href={dirUrl} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center gap-0.5 py-2.5 text-xs font-semibold text-[var(--p)]">

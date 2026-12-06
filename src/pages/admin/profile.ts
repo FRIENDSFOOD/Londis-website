@@ -62,7 +62,7 @@ export const PROFILES: Record<BizId, GoogleProfile> = {
     reviewLink: link("western"),
     reviewShort: link("western").replace("https://", ""),
     ask: `Hi! Thanks for shopping at Western Local. If you have a minute, we'd love to hear how we did. You can leave a Google review here: ${link("western")}`,
-    card: { big: "Western Local", small: "WESTERN ROAD", color: "#1D4ED8" },
+    card: { big: "Western Local", small: "WESTERN ROAD", color: "#C8102E" },
     templates: [
       {
         label: "Weekly deals",
