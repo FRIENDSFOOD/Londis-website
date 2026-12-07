@@ -1,3 +1,4 @@
+import { DEFAULT_TITLE } from "@/lib/usePageMeta";
 import { ReactNode, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useSearchParams } from "react-router-dom";
@@ -197,7 +198,7 @@ export default function Admin() {
       tags.forEach((t) => t.remove());
       swaps.forEach(([el, href]) => el.setAttribute("href", href));
       if (theme && prevTheme) theme.content = prevTheme;
-      document.title = prevTitle;
+      document.title = prevTitle === "Londis Admin" ? DEFAULT_TITLE : prevTitle;
       html.style.backgroundColor = prevBg;
     };
   }, []);

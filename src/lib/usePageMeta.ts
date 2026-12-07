@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-const DEFAULT_TITLE = "Londis Bath Lane, Leicester | Convenience Store & Off Licence, Open 7 Days";
+export const DEFAULT_TITLE = "Londis Bath Lane, Leicester | Convenience Store & Off Licence, Open 7 Days";
 
 /** Sets the browser tab title (and description) for each page. */
 export function usePageMeta(title?: string, description?: string) {
