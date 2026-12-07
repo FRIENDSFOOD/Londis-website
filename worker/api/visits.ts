@@ -1,5 +1,6 @@
 import { json, type Env, type Handler } from "../lib/env";
 import type { BizId } from "../../src/config/businesses";
+import { recordPostVisit } from "./marketing";
 import { addDays, isBot, isMobile, londonDay, pageOf, sha256, sourceOf } from "../lib/visits";
 
 /**
@@ -16,7 +17,7 @@ export const onRequestPost: Handler = async ({ request, env }) => {
   const host = new URL(request.url).hostname;
   if (origin && new URL(origin).hostname !== host) return done;
 
-  const body = (await request.json().catch(() => ({}))) as { path?: unknown; ref?: unknown };
+  const body = (await request.json().catch(() => ({}))) as { path?: unknown; ref?: unknown; q?: unknown };
   const day = londonDay();
   const path = pageOf(body.path);
 
@@ -31,6 +32,7 @@ export const onRequestPost: Handler = async ({ request, env }) => {
   const seen = await env.DB.prepare("INSERT OR IGNORE INTO visit_seen (day, hash) VALUES (?, ?)").bind(day, hash).run();
   const isNew = (seen.meta?.changes ?? 0) > 0 ? 1 : 0;
   const mobile = isNew && isMobile(ua) ? 1 : 0;
+  const fromPost = await recordPostVisit(env, "londis", body.q, hash, day).catch(() => null);
 
   const stmts = [
     env.DB.prepare(
@@ -47,7 +49,7 @@ export const onRequestPost: Handler = async ({ request, env }) => {
       env.DB.prepare(
         `INSERT INTO visit_sources (day, source, visitors) VALUES (?, ?, 1)
          ON CONFLICT(day, source) DO UPDATE SET visitors = visitors + 1`,
-      ).bind(day, sourceOf(body.ref, host)),
+      ).bind(day, fromPost ?? sourceOf(body.ref, host)),
     );
   await env.DB.batch(stmts);
   return done;
@@ -74,7 +76,7 @@ export async function bizHit(request: Request, env: Env, biz: BizId): Promise<Re
   if (!env.DB || request.method !== "POST") return done;
   const ua = request.headers.get("user-agent") || "";
   if (isBot(ua)) return done;
-  const body = (await request.json().catch(() => ({}))) as { ref?: unknown };
+  const body = (await request.json().catch(() => ({}))) as { ref?: unknown; q?: unknown };
   const day = londonDay();
   let salt = await env.SETTINGS.get(`visits:salt:${day}`);
   if (!salt) {
@@ -91,6 +93,7 @@ export async function bizHit(request: Request, env: Env, biz: BizId): Promise<Re
   const isNew = (seen.meta?.changes ?? 0) > 0 ? 1 : 0;
   const mobile = isNew && isMobile(ua) ? 1 : 0;
   const host = request.headers.get("x-visitor-host") || new URL(request.url).hostname;
+  const fromPost = await recordPostVisit(env, biz, body.q, hash, day).catch(() => null);
   const stmts = [
     env.DB.prepare(
       `INSERT INTO biz_visit_days (biz, day, views, visitors, mobile) VALUES (?, ?, 1, ?, ?)
@@ -102,7 +105,7 @@ export async function bizHit(request: Request, env: Env, biz: BizId): Promise<Re
       env.DB.prepare(
         `INSERT INTO biz_visit_sources (biz, day, source, visitors) VALUES (?, ?, ?, 1)
          ON CONFLICT(biz, day, source) DO UPDATE SET visitors = visitors + 1`,
-      ).bind(biz, day, sourceOf(body.ref, host)),
+      ).bind(biz, day, fromPost ?? sourceOf(body.ref, host)),
     );
   await env.DB.batch(stmts).catch(() => undefined);
   return done;

@@ -17,6 +17,7 @@ import * as adminCareers from "./api/admin/careers";
 import * as google from "./api/admin/google";
 import * as biz from "./api/biz";
 import * as deals from "./api/deals";
+import * as mkt from "./api/marketing";
 import { serveBizSite } from "./lib/bizSite";
 import { bizForHost } from "../src/config/businesses";
 import { RETENTION_DAYS } from "./lib/careers";
@@ -41,6 +42,21 @@ const routes: [string, Route][] = [
   ["/api/admin/deals", { GET: deals.adminList, PUT: deals.adminSave }],
   ["/api/admin/deal-image", { PUT: deals.imagePut }],
   ["/api/admin/users", { GET: deals.usersGet, PUT: deals.usersPut }],
+  ["/api/mkt-image", { GET: mkt.imageGet }],
+  ["/api/admin/mkt-image", { PUT: mkt.imagePut }],
+  ["/api/admin/mkt/posts", { GET: mkt.list, PUT: mkt.save }],
+  ["/api/admin/mkt/approve", { POST: mkt.approve }],
+  ["/api/admin/mkt/cancel", { POST: mkt.cancel }],
+  ["/api/admin/mkt/delete", { POST: mkt.remove }],
+  ["/api/admin/mkt/refresh", { POST: mkt.refresh }],
+  ["/api/admin/mkt/results", { GET: mkt.results }],
+  ["/api/admin/mkt/channels", { GET: mkt.channels, POST: mkt.choosePage }],
+  ["/api/admin/social/meta/start", { GET: mkt.metaStart }],
+  ["/api/admin/social/meta/callback", { GET: mkt.metaCallback }],
+  ["/api/admin/social/meta/disconnect", { POST: mkt.metaDisconnect }],
+  ["/api/admin/social/tiktok/start", { GET: mkt.tiktokStart }],
+  ["/api/admin/social/tiktok/callback", { GET: mkt.tiktokCallback }],
+  ["/api/admin/social/tiktok/disconnect", { POST: mkt.tiktokDisconnect }],
   ["/api/contact", { POST: contact.onRequestPost }],
   ["/api/google-reviews", { GET: reviews.onRequestGet }],
   ["/api/hygiene-rating", { GET: hygiene.onRequestGet }],
@@ -230,7 +246,11 @@ export default {
   },
 
   /** Daily clean-up of old candidate records (see RETENTION_DAYS). */
-  async scheduled(_event, env, ctx) {
+  async scheduled(event, env, ctx) {
+    if (event.cron === "*/10 * * * *") {
+      ctx.waitUntil(mkt.runScheduled(env));
+      return;
+    }
     ctx.waitUntil(
       adminCareers.purgeOldCandidates(env, RETENTION_DAYS).then((n) => console.log(`careers purge: ${n} removed`)),
     );

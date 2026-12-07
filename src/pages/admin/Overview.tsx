@@ -15,6 +15,7 @@ export type Section =
   | "hours"
   | "content"
   | "deals"
+  | "marketing"
   | "users"
   | "candidates"
   | "roles"

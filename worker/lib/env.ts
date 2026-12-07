@@ -31,6 +31,12 @@ export interface Env {
   /** Google OAuth client for Business Profile sync (client id = var, secret = Worker secret). */
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
+  /** Facebook / Instagram app (id = var, secret = Worker secret) for marketing posts. */
+  META_APP_ID?: string;
+  META_APP_SECRET?: string;
+  /** TikTok app (key = var, secret = Worker secret). */
+  TIKTOK_CLIENT_KEY?: string;
+  TIKTOK_CLIENT_SECRET?: string;
 }
 
 export const SETTINGS_KEY = "settings";

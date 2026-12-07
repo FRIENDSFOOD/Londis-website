@@ -208,6 +208,9 @@ describe("Store manager logins (added in the admin)", () => {
     expect((await call(e, "/api/admin/biz?b=western")).status).toBe(403);
     expect((await call(e, "/api/admin/users")).status).toBe(403);
     expect((await call(e, "/api/admin/google/profile?b=western")).status).toBe(403);
+    expect((await call(e, "/api/admin/mkt/posts?b=nrp")).status).toBe(403);
+    expect((await call(e, "/api/admin/mkt/channels?b=western", { method: "POST", body: "{}", headers: { origin: "https://friendsfood.co.uk" } })).status).toBe(403);
+    expect((await call(e, "/api/admin/social/meta/start?b=western")).status).toBe(403);
     const me = await (await call(e, "/api/admin/me")).json();
     expect(me).toMatchObject({ email: SHOP, role: "promotions", businesses: ["western"] });
   });

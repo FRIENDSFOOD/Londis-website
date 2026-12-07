@@ -13,6 +13,7 @@ import BizContentEditor from "./admin/BizContentEditor";
 import GoogleProfileEditor from "./admin/GoogleProfileEditor";
 import DealsEditor from "./admin/DealsEditor";
 import TeamAccounts from "./admin/TeamAccounts";
+import Marketing from "./admin/Marketing";
 import type { DealBiz } from "@/config/deals";
 import GoogleSync, { useGoogleStatus } from "./admin/GoogleSync";
 import BranchPicker from "./admin/BranchPicker";
@@ -54,6 +55,7 @@ import {
   FileText,
   MapPin,
   BadgePercent,
+  Megaphone,
   UserCog,
 } from "lucide-react";
 import { mergeSettings, useSettings, type Settings } from "@/lib/settings";
@@ -84,14 +86,16 @@ type SectionDef = { key: Section; label: string; short: string; icon: typeof Clo
 /** One menu for every business, grouped so it's easy to find things. Careers only where the website has jobs. */
 function sectionsFor(careers: boolean, content: boolean, role: string): SectionDef[] {
   const deals: SectionDef = { key: "deals", label: "Deals & posters", short: "Deals", icon: BadgePercent, group: "Promotions" };
+  const marketing: SectionDef = { key: "marketing", label: "Marketing", short: "Marketing", icon: Megaphone, group: "Promotions" };
   const security: SectionDef = { key: "security", label: "Login & security", short: "Security", icon: ShieldCheck, group: "Account" };
-  if (role === "promotions") return [deals, security];
+  if (role === "promotions") return [deals, marketing, security];
   return [
     { key: "overview", label: "Overview", short: "Home", icon: LayoutDashboard, group: "" },
     { key: "google", label: "Google profile", short: "Profile", icon: MapPin, group: "Google" },
     { key: "reviews", label: "Posts & reviews", short: "Reviews", icon: Star, group: "Google" },
     { key: "visitors", label: "Visitors", short: "Visitors", icon: BarChart3, group: "Google" },
     deals,
+    marketing,
     { key: "hours", label: "Hours & services", short: "Hours", icon: Clock, group: "Website" },
     ...(content ? [{ key: "content" as Section, label: "Website content", short: "Content", icon: FileText, group: "Website" }] : []),
     ...(careers
@@ -239,7 +243,7 @@ export default function Admin() {
   const initials = email.slice(0, 2).toUpperCase();
   const siteUrl = biz ? BUSINESSES[biz].publicUrl : "/";
   // Phone tab bar: the 4 most used sections; everything else is under "More"
-  const MAIN: Section[] = role === "promotions" ? ["deals", "security"] : ["overview", "deals", "google", "reviews"];
+  const MAIN: Section[] = role === "promotions" ? ["deals", "marketing", "security"] : ["overview", "deals", "marketing", "reviews"];
   const tabs = MAIN.map((k) => sections.find((x) => x.key === k)).filter((x): x is SectionDef => !!x);
   const extra = sections.filter((x) => !MAIN.includes(x.key));
   const inMore = extra.some((x) => x.key === section);
@@ -478,10 +482,11 @@ export default function Admin() {
           )}
 
         <main
-          className={`mx-auto px-4 pb-28 pt-6 md:px-8 md:pt-10 lg:pb-10 ${section === "hours" || section === "content" || section === "users" ? "max-w-4xl" : section === "deals" ? "max-w-7xl" : "max-w-6xl"}`}
+          className={`mx-auto px-4 pb-28 pt-6 md:px-8 md:pt-10 lg:pb-10 ${section === "hours" || section === "content" || section === "users" ? "max-w-4xl" : section === "deals" || section === "marketing" ? "max-w-7xl" : "max-w-6xl"}`}
         >
           {section === "deals" && <DealsEditor key={current} biz={current as DealBiz} />}
           {section === "users" && <TeamAccounts />}
+          {section === "marketing" && <Marketing key={current} biz={current as DealBiz} owner={role === "owner"} />}
           {biz ? (
             <>
               {section === "overview" && <BizOverview biz={biz} email={email} go={go} />}

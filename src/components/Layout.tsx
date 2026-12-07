@@ -13,7 +13,11 @@ function useVisitCounter() {
   useEffect(() => {
     const nav = navigator as Navigator & { globalPrivacyControl?: boolean };
     if (nav.doNotTrack === "1" || nav.globalPrivacyControl || nav.webdriver) return;
-    const body = JSON.stringify({ path: pathname, ref: first.current ? document.referrer : "" });
+    const body = JSON.stringify({
+      path: pathname,
+      ref: first.current ? document.referrer : "",
+      q: first.current ? location.search.slice(0, 300) : "",
+    });
     first.current = false;
     try {
       if (!nav.sendBeacon?.("/api/hit", new Blob([body], { type: "application/json" })))

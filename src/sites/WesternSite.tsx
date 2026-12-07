@@ -151,7 +151,7 @@ export default function WesternSite() {
       .catch(() => undefined);
     const nav = navigator as Navigator & { doNotTrack?: string; globalPrivacyControl?: boolean };
     if (nav.doNotTrack !== "1" && !nav.globalPrivacyControl) {
-      const body = JSON.stringify({ path: "/", ref: document.referrer });
+      const body = JSON.stringify({ path: "/", ref: document.referrer, q: location.search.slice(0, 300) });
       if (!nav.sendBeacon?.("/api/hit", new Blob([body], { type: "application/json" })))
         fetch("/api/hit", {
           method: "POST",

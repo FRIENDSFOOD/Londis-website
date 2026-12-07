@@ -738,3 +738,35 @@ export const photoDelete = gadmin(async ({ request, env, biz }) => {
   if (!res.ok && res.status !== 404) return json({ error: await googleError(res) }, 502);
   return json({ ok: true });
 });
+
+/** Marketing: publish one post to a business's Google profile (Londis = null). */
+export async function publishGooglePost(
+  env: Env,
+  biz: BizId | null,
+  input: PostInput,
+): Promise<{ ok: true; name: string; url: string } | { ok: false; error: string }> {
+  try {
+    const ctx = await googleBase(env, biz);
+    if (!ctx) return { ok: false, error: "Google isn't connected yet (Londis → Hours & services → Connect Google)." };
+    const body = buildLocalPost(input, londonToday());
+    const res = await fetch(`${V4}/${ctx.base}/localPosts`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${ctx.token}`, "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) return { ok: false, error: await googleError(res) };
+    const post = (await res.json()) as RawLocalPost;
+    return { ok: true, name: post.name, url: post.searchUrl ?? "" };
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+}
+
+/** Marketing: is Google connected (and does this business's profile resolve)? */
+export async function googleReady(env: Env, biz: BizId | null) {
+  try {
+    return !!(await googleBase(env, biz));
+  } catch {
+    return false;
+  }
+}
