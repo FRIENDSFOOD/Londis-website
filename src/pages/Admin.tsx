@@ -538,7 +538,14 @@ function Notice({ status }: { status: Exclude<Status, "checking" | "ok"> }) {
     },
     forbidden: {
       title: "Not an admin account",
-      body: <>You're signed in, but this email isn't on the admin list. Ask the site owner to add it.</>,
+      body: (
+        <>
+          <span className="block">You're signed in, but this email isn't on the admin list. Ask the site owner to add it under Team logins.</span>
+          <a href="/cdn-cgi/access/logout" className="btn-primary mt-5 inline-flex px-5 py-2.5">
+            Sign in with a different email
+          </a>
+        </>
+      ),
     },
     "not-configured": {
       title: "Admin login not set up yet",
