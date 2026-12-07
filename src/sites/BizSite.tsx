@@ -1,3 +1,4 @@
+import DealsSection from "../components/deals/DealsSection";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import {
   Apple,
@@ -373,6 +374,13 @@ export default function BizSite({ id }: { id: BizId }) {
             </ul>
           </div>
         </section>
+
+        <DealsSection
+          biz={id}
+          heading={{ en: "Special offers", ta: "சிறப்புச் சலுகைகள்", si: "විශේෂ දීමනා" }[lang] ?? "Special offers"}
+          sub={{ en: "In the shop now, while stocks last.", ta: "கடையில் இப்போது, இருப்பு உள்ளவரை மட்டும்.", si: "දැන් සාප්පුවේ, තොග ඇති තෙක් පමණි." }[lang] ?? ""}
+          headingClass="font-display text-3xl font-bold"
+        />
 
         {/* Products */}
         <section className="mx-auto max-w-6xl px-4 py-14 md:py-20" aria-labelledby="products">

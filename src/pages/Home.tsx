@@ -7,6 +7,7 @@ import Gallery from "@/components/home/Gallery";
 import About from "@/components/home/About";
 import Location from "@/components/home/Location";
 import Tagline from "@/components/home/Tagline";
+import DealsSection from "@/components/deals/DealsSection";
 
 /** Home page — sections in order. Reorder here to move a section. */
 export default function Home() {
@@ -14,6 +15,7 @@ export default function Home() {
     <>
       <Hero />
       <QuickInfo />
+      <DealsSection biz="londis" />
       <Categories />
       <Delivery />
       <Services />

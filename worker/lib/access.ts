@@ -16,8 +16,9 @@ export function useLocalKeysForTesting(teamDomain: string, keys: JSONWebKeySet) 
 }
 
 export type AccessResult = { ok: true; email: string } | { ok: false; status: 401 | 403 | 500; error: string };
+export type Role = "owner" | "manager" | "promotions";
 export type Identity =
-  | { ok: true; email: string; all: boolean; businesses: string[] }
+  | { ok: true; email: string; all: boolean; businesses: string[]; role: Role }
   | { ok: false; status: 401 | 403 | 500; error: string };
 
 const list = (v: string | undefined) =>
@@ -40,6 +41,13 @@ export function scopedAdmins(env: Env): Map<string, string[]> {
   return out;
 }
 
+/** Sub-accounts the owner adds in the admin (store managers etc.). */
+export type SubAccount = { email: string; name: string; role: "manager" | "promotions"; businesses: string[]; addedBy: string; addedAt: string };
+export const USERS_KEY = "admin:users";
+export async function subAccounts(env: Env): Promise<SubAccount[]> {
+  return ((await env.SETTINGS.get<SubAccount[]>(USERS_KEY, "json").catch(() => null)) ?? []).filter((u) => u && u.email);
+}
+
 /** Who is signed in, and what they may manage. Fails closed. */
 export async function identify(request: Request, env: Env): Promise<Identity> {
   const team = (env.ACCESS_TEAM_DOMAIN || "").trim();
@@ -60,8 +68,10 @@ export async function identify(request: Request, env: Env): Promise<Identity> {
   try {
     const { payload } = await jwtVerify(token, jwks, { issuer, audience: aud });
     const email = typeof payload.email === "string" ? payload.email.toLowerCase() : "";
-    if (email && full.includes(email)) return { ok: true, email, all: true, businesses: [] };
-    if (email && scoped.has(email)) return { ok: true, email, all: false, businesses: scoped.get(email)! };
+    if (email && full.includes(email)) return { ok: true, email, all: true, businesses: [], role: "owner" };
+    if (email && scoped.has(email)) return { ok: true, email, all: false, businesses: scoped.get(email)!, role: "manager" };
+    const sub = email ? (await subAccounts(env)).find((u) => u.email === email) : undefined;
+    if (sub && sub.businesses.length) return { ok: true, email, all: false, businesses: sub.businesses, role: sub.role };
     return { ok: false, status: 403, error: "This account is not an admin" };
   } catch {
     return { ok: false, status: 401, error: "Your sign-in has expired — please sign in again" };
@@ -76,8 +86,17 @@ export async function requireAdmin(request: Request, env: Env): Promise<AccessRe
   return { ok: true, email: id.email };
 }
 
-/** Full admins, or an admin of this one business. */
+/** Full admins, or a manager of this one business. */
 export async function requireBizAdmin(request: Request, env: Env, biz: string): Promise<AccessResult> {
+  const id = await identify(request, env);
+  if (!id.ok) return id;
+  if (!id.all && !id.businesses.includes(biz)) return { ok: false, status: 403, error: "Not allowed for this business" };
+  if (id.role === "promotions") return { ok: false, status: 403, error: "This account can only manage deals" };
+  return { ok: true, email: id.email };
+}
+
+/** Deals: full admins, managers, and promotions-only accounts of this business. */
+export async function requireDealsAdmin(request: Request, env: Env, biz: string): Promise<AccessResult> {
   const id = await identify(request, env);
   if (!id.ok) return id;
   if (!id.all && !id.businesses.includes(biz)) return { ok: false, status: 403, error: "Not allowed for this business" };

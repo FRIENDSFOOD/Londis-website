@@ -14,6 +14,8 @@ export type Section =
   | "reviews"
   | "hours"
   | "content"
+  | "deals"
+  | "users"
   | "candidates"
   | "roles"
   | "security";

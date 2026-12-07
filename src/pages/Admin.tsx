@@ -10,6 +10,9 @@ import Reviews from "./admin/Reviews";
 import GooglePosts from "./admin/GooglePosts";
 import BizContentEditor from "./admin/BizContentEditor";
 import GoogleProfileEditor from "./admin/GoogleProfileEditor";
+import DealsEditor from "./admin/DealsEditor";
+import TeamAccounts from "./admin/TeamAccounts";
+import type { DealBiz } from "@/config/deals";
 import GoogleSync, { useGoogleStatus } from "./admin/GoogleSync";
 import BranchPicker from "./admin/BranchPicker";
 import BizOverview from "./admin/BizOverview";
@@ -49,6 +52,8 @@ import {
   X,
   FileText,
   MapPin,
+  BadgePercent,
+  UserCog,
 } from "lucide-react";
 import { mergeSettings, useSettings, type Settings } from "@/lib/settings";
 import { validateSettings } from "@/lib/validateSettings";
@@ -76,12 +81,16 @@ const todayISO = () => new Date().toISOString().slice(0, 10);
 type SectionDef = { key: Section; label: string; short: string; icon: typeof Clock; group: string };
 
 /** One menu for every business, grouped so it's easy to find things. Careers only where the website has jobs. */
-function sectionsFor(careers: boolean, content: boolean): SectionDef[] {
+function sectionsFor(careers: boolean, content: boolean, role: string): SectionDef[] {
+  const deals: SectionDef = { key: "deals", label: "Deals & posters", short: "Deals", icon: BadgePercent, group: "Promotions" };
+  const security: SectionDef = { key: "security", label: "Login & security", short: "Security", icon: ShieldCheck, group: "Account" };
+  if (role === "promotions") return [deals, security];
   return [
     { key: "overview", label: "Overview", short: "Home", icon: LayoutDashboard, group: "" },
     { key: "google", label: "Google profile", short: "Profile", icon: MapPin, group: "Google" },
     { key: "reviews", label: "Posts & reviews", short: "Reviews", icon: Star, group: "Google" },
     { key: "visitors", label: "Visitors", short: "Visitors", icon: BarChart3, group: "Google" },
+    deals,
     { key: "hours", label: "Hours & services", short: "Hours", icon: Clock, group: "Website" },
     ...(content ? [{ key: "content" as Section, label: "Website content", short: "Content", icon: FileText, group: "Website" }] : []),
     ...(careers
@@ -90,7 +99,8 @@ function sectionsFor(careers: boolean, content: boolean): SectionDef[] {
           { key: "roles" as Section, label: "Job roles", short: "Roles", icon: Briefcase, group: "Team" },
         ]
       : []),
-    { key: "security", label: "Login & security", short: "Security", icon: ShieldCheck, group: "Account" },
+    ...(role === "owner" ? [{ key: "users" as Section, label: "Team logins", short: "Team", icon: UserCog, group: "Account" }] : []),
+    security,
   ];
 }
 
@@ -98,6 +108,7 @@ export default function Admin() {
   const [status, setStatus] = useState<Status>("checking");
   const [email, setEmail] = useState("");
   const [businesses, setBusinesses] = useState<string[]>(["londis"]);
+  const [role, setRole] = useState("owner");
   const [more, setMore] = useState(false);
   const [params, setParams] = useSearchParams();
   const [collapsed, setCollapsed] = useState(() => {
@@ -116,12 +127,12 @@ export default function Admin() {
       }
       return !c;
     });
-  const item = `flex w-full items-center gap-3 rounded-xl py-2.5 text-sm transition ${collapsed ? "justify-center px-0" : "px-3"}`;
+  const item = `flex w-full items-center gap-3 rounded-xl py-2 text-sm transition ${collapsed ? "justify-center px-0" : "px-3"}`;
   // Which business is open: ?b=western / ?b=nrp, else Londis (business-only admins always get their own)
   const wanted = params.get("b") ?? "londis";
   const current = businesses.includes(wanted) ? wanted : businesses[0];
   const biz = isBizId(current) ? current : null;
-  const sections = biz ? sectionsFor(BUSINESSES[biz].careers, true) : sectionsFor(true, false);
+  const sections = biz ? sectionsFor(BUSINESSES[biz].careers, true, role) : sectionsFor(true, false, role);
   // Every admin request for this screen goes to the chosen business
   setAdminBiz(biz ?? "");
   const raw = params.get("tab");
@@ -131,11 +142,11 @@ export default function Admin() {
       ? "candidates"
       : sections.some((x) => x.key === raw)
         ? (raw as Section)
-        : "overview";
+        : sections[0].key;
   const openId = Number(params.get("id")) || undefined;
   const go = (s: Section, id?: number) => {
     const p: Record<string, string> = biz ? { b: biz } : {};
-    if (s !== "overview") p.tab = s;
+    if (s !== sections[0].key) p.tab = s;
     if (id) p.id = String(id);
     setParams(p);
     window.scrollTo({ top: 0 });
@@ -192,11 +203,12 @@ export default function Admin() {
   }, []);
 
   useEffect(() => {
-    api<{ email?: string; error?: string; businesses?: string[] }>("/me")
+    api<{ email?: string; error?: string; businesses?: string[]; role?: string }>("/me")
       .then(({ status: code, body }) => {
         if (code === 200 && body?.email) {
           setEmail(body.email);
           if (body.businesses?.length) setBusinesses(body.businesses);
+          if (body.role) setRole(body.role);
           setStatus("ok");
         } else if (!body) setStatus("unavailable");
         else if (code === 401) setStatus("signed-out");
@@ -226,7 +238,7 @@ export default function Admin() {
   const initials = email.slice(0, 2).toUpperCase();
   const siteUrl = biz ? BUSINESSES[biz].publicUrl : "/";
   // Phone tab bar: the 4 most used sections; everything else is under "More"
-  const MAIN: Section[] = ["overview", "google", "reviews", "hours"];
+  const MAIN: Section[] = role === "promotions" ? ["deals", "security"] : ["overview", "deals", "google", "reviews"];
   const tabs = MAIN.map((k) => sections.find((x) => x.key === k)).filter((x): x is SectionDef => !!x);
   const extra = sections.filter((x) => !MAIN.includes(x.key));
   const inMore = extra.some((x) => x.key === section);
@@ -273,7 +285,7 @@ export default function Admin() {
                 collapsed ? (
                   <div className="mx-3 my-2 border-t border-white/10" aria-hidden />
                 ) : (
-                  <p className="px-3 pb-1 pt-4 text-[11px] font-bold uppercase tracking-[0.14em] text-white/40">{group}</p>
+                  <p className="px-3 pb-1 pt-3 text-[11px] font-bold uppercase tracking-[0.14em] text-white/40">{group}</p>
                 )
               )}
             <button
@@ -465,8 +477,10 @@ export default function Admin() {
           )}
 
         <main
-          className={`mx-auto px-4 pb-28 pt-6 md:px-8 md:pt-10 lg:pb-10 ${section === "hours" || section === "content" ? "max-w-4xl" : "max-w-6xl"}`}
+          className={`mx-auto px-4 pb-28 pt-6 md:px-8 md:pt-10 lg:pb-10 ${section === "hours" || section === "content" || section === "users" ? "max-w-4xl" : section === "deals" ? "max-w-7xl" : "max-w-6xl"}`}
         >
+          {section === "deals" && <DealsEditor key={current} biz={current as DealBiz} />}
+          {section === "users" && <TeamAccounts />}
           {biz ? (
             <>
               {section === "overview" && <BizOverview biz={biz} email={email} go={go} />}

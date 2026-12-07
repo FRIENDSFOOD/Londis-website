@@ -158,6 +158,7 @@ describe("Business-only admins (SCOPED_ADMINS)", () => {
       email: NRP,
       all: false,
       businesses: ["nrp"],
+      role: "manager",
     });
   });
 
@@ -180,5 +181,58 @@ describe("Business-only admins (SCOPED_ADMINS)", () => {
     expect((await get("/api/admin/vacancies?b=nrp")).status).toBe(404);
     const me = await (await get("/api/admin/me")).json();
     expect(me).toMatchObject({ email: NRP, all: false, businesses: ["nrp"] });
+  });
+});
+
+describe("Store manager logins (added in the admin)", () => {
+  const SHOP = "shop.manager@example.com";
+  const withSub = (role: "promotions" | "manager") => {
+    const e = env() as unknown as { _store: Map<string, string> };
+    e._store.set("admin:users", JSON.stringify([{ email: SHOP, name: "", role, businesses: ["western"], addedBy: ADMIN, addedAt: "" }]));
+    return e as never;
+  };
+  const call = async (e: never, path: string, init: RequestInit = {}) => {
+    const worker = (await import("../index")).default as { fetch: (r: Request, e: unknown) => Promise<Response> };
+    const t = await token({ email: SHOP });
+    return worker.fetch(
+      new Request(`https://friendsfood.co.uk${path}`, { ...init, headers: { "cf-access-jwt-assertion": t, ...(init.headers ?? {}) } }),
+      e,
+    );
+  };
+
+  it("a deals-only login can manage its own deals and nothing else", async () => {
+    const e = withSub("promotions");
+    expect((await call(e, "/api/admin/deals?b=western")).status).toBe(200);
+    expect((await call(e, "/api/admin/deals?b=nrp")).status).toBe(403);
+    expect((await call(e, "/api/admin/deals?b=londis")).status).toBe(403);
+    expect((await call(e, "/api/admin/biz?b=western")).status).toBe(403);
+    expect((await call(e, "/api/admin/users")).status).toBe(403);
+    expect((await call(e, "/api/admin/google/profile?b=western")).status).toBe(403);
+    const me = await (await call(e, "/api/admin/me")).json();
+    expect(me).toMatchObject({ email: SHOP, role: "promotions", businesses: ["western"] });
+  });
+
+  it("a full manager login also gets that business's settings", async () => {
+    const e = withSub("manager");
+    expect((await call(e, "/api/admin/biz?b=western")).status).toBe(200);
+    expect((await call(e, "/api/admin/biz?b=nrp")).status).toBe(403);
+  });
+
+  it("unknown emails are still refused", async () => {
+    const e = env();
+    expect((await call(e, "/api/admin/deals?b=western")).status).toBe(403);
+  });
+
+  it("deals are saved only after checking them", async () => {
+    const e = withSub("promotions");
+    const put = (deals: unknown[]) =>
+      call(e, "/api/admin/deals?b=western", {
+        method: "PUT",
+        body: JSON.stringify({ deals }),
+        headers: { origin: "https://friendsfood.co.uk", "content-type": "application/json" },
+      });
+    const { newDeal } = await import("../../src/config/deals");
+    expect((await put([{ ...newDeal("western"), productName: "Juice" }])).status).toBe(200);
+    expect((await put([{ ...newDeal("western"), productName: "Menthol cigarettes" }])).status).toBe(422);
   });
 });

@@ -1,3 +1,4 @@
+import DealsSection from "../components/deals/DealsSection";
 import { useEffect, useState, type ReactNode, useMemo } from "react";
 import {
   Apple,
@@ -428,6 +429,8 @@ export default function WesternSite() {
             })}
           </ul>
         </section>
+
+        <DealsSection biz="western" heading="This week's deals" />
 
         {/* About */}
         <section id="about" className="scroll-mt-24">

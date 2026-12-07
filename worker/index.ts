@@ -16,6 +16,7 @@ import * as careers from "./api/careers";
 import * as adminCareers from "./api/admin/careers";
 import * as google from "./api/admin/google";
 import * as biz from "./api/biz";
+import * as deals from "./api/deals";
 import { serveBizSite } from "./lib/bizSite";
 import { bizForHost } from "../src/config/businesses";
 import { RETENTION_DAYS } from "./lib/careers";
@@ -35,6 +36,11 @@ const routes: [string, Route][] = [
   ["/api/admin/biz", { GET: biz.adminGet, PUT: biz.adminPut }],
   ["/api/biz-media", { GET: biz.mediaGet }],
   ["/api/admin/biz-media", { PUT: biz.mediaPut }],
+  ["/api/deals", { GET: deals.publicList }],
+  ["/api/deal-image", { GET: deals.imageGet }],
+  ["/api/admin/deals", { GET: deals.adminList, PUT: deals.adminSave }],
+  ["/api/admin/deal-image", { PUT: deals.imagePut }],
+  ["/api/admin/users", { GET: deals.usersGet, PUT: deals.usersPut }],
   ["/api/contact", { POST: contact.onRequestPost }],
   ["/api/google-reviews", { GET: reviews.onRequestGet }],
   ["/api/hygiene-rating", { GET: hygiene.onRequestGet }],
@@ -130,7 +136,7 @@ export default {
     if (other) {
       if (pathname === "/api/hit") return visits.bizHit(request, env, other);
       if (pathname === "/api/hygiene-rating") return hygiene.bizHygiene(env, other);
-      const shared = ["/api/biz-settings", "/api/biz-media", "/api/careers/vacancies", "/api/careers/apply"];
+      const shared = ["/api/biz-settings", "/api/biz-media", "/api/deals", "/api/deal-image", "/api/careers/vacancies", "/api/careers/apply"];
       if (pathname.startsWith("/api/") && !shared.includes(pathname)) return json({ error: "Not found" }, 404, apiHeaders);
       if (!shared.includes(pathname)) return serveBizSite(request, env, other);
     }

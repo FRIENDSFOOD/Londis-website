@@ -69,7 +69,7 @@ export const adminPut: Handler = async ({ request, env }) => {
 export const me: Handler = async ({ request, env }) => {
   const id = await identify(request, env);
   if (!id.ok) return json({ error: id.error }, id.status);
-  return json({ email: id.email, all: id.all, businesses: id.all ? ["londis", "western", "nrp"] : id.businesses });
+  return json({ email: id.email, all: id.all, role: id.role, businesses: id.all ? ["londis", "western", "nrp"] : id.businesses });
 };
 
 /* ---------- hero photo (stored in KV; the admin resizes it to WebP first) ---------- */
